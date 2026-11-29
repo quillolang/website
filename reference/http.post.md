@@ -4,11 +4,11 @@ group: HTTP client
 
 ### What it does
 
-Sends a POST with a body and gives the answer as a map `{ status, ok, headers, body,
+Sends a POST with a body and gives the answer as a map `{ status, ok, headers, trailers, cookies, body,
 json }`, as [http.get](/docs/reference/http.get/) does. The body is sent as it is when
 it is text (`text/plain`) or HTML (`text/html`), and as JSON otherwise (a map, a list,
 a number, a decimal); `null` sends no body. Headers come third and may give another
-`content-type`; the options (`redirects`, `public_only`, `timeout`, `ca`, `cert`,
+`content-type`; the options (`http`, `redirects`, `public_only`, `timeout`, `ca`, `cert`,
 `key`) come fourth. A `307` or `308` answer is followed with the same method and body,
 as `fetch` does; a `301`, `302` or `303` is followed as a GET without the body, as
 browsers do. To another origin (scheme, host and port), only the `accept`,
@@ -23,6 +23,11 @@ print(r.status, r.json.id)
 http.post(hook, "deploy finished")                                 // text/plain
 http.post(url, "a=1&b=2", { "content-type": "application/x-www-form-urlencoded" })
 http.post(url, body, { authorization: `Bearer ${key}` }, { timeout: 10 })
+http.post("https://api.example.com/v2", { event: "ping" }, {}, { http: "3" })   // HTTP/3 POST
+let grpc = http.post("http://127.0.0.1:50051/pkg.Svc/Call", frame, {
+    "content-type": "application/grpc",
+}, { http: "h2c" })
+print(grpc.trailers["grpc-status"])
 ```
 
 ```quillo

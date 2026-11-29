@@ -5,8 +5,8 @@ group: HTTP client
 ### What it does
 
 Sends a DELETE to a URL, with no body, and gives the answer as a map `{ status, ok,
-headers, body, json }`, as [http.get](/docs/reference/http.get/) does. The second
-argument is a map of request headers, the third a map of options: `redirects`,
+headers, trailers, cookies, body, json }`, as [http.get](/docs/reference/http.get/) does. The second
+argument is a map of request headers, the third a map of options: `http`, `redirects`,
 `public_only`, `timeout`, `ca`, `cert` and `key`. A `307` or `308` is followed with
 the same method; to another origin, only the `accept`, `accept-language`,
 `content-type` and `user-agent` headers go on, as for

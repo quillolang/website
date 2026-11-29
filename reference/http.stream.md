@@ -9,12 +9,22 @@ Server-Sent Event (its data, parsed as JSON when it is, and its name), each line
 newline-delimited JSON, or each piece of plain text, by the answer's `content-type`.
 `f` may stop the stream by returning `false`. The options map holds the request's
 `method`, `body` and `headers` (POST when a body is given, GET otherwise) and
+`http` (`"auto"`, `"1"`, `"2"`, `"h2c"`, or `"3"`),
 `redirects`, `public_only`, `timeout`, `ca`, `cert` and `key`, as
 [http.get](/docs/reference/http.get/) takes them. Once the answer has ended it gives
-`{ status, ok, headers, cookies }`, with the `body` as well when the status is not a
+`{ status, ok, headers, trailers, cookies }`, with the `body` as well when the status is not a
 success; an answer that cannot be had is an error value.
 
 ### Examples
+
+```quillo noexec
+// Stream lines over HTTP/3 (QUIC) and inspect HTTP/3 trailers at the end.
+let h3 = http.stream("https://localhost:8443/stream-digest", (line) => print(line), {
+    http: "3",
+    ca: "cert.pem",
+})
+print(h3.trailers["x-stream-end"])
+```
 
 ```quillo noexec
 // A model's answer, passed on to the page as it arrives.

@@ -9,10 +9,19 @@ A response sent as the function makes it. The function gets `send`; text given t
 once and each piece as it is sent, so a large export, a job's progress or a model's
 reply need not be finished before the first byte goes. The options are `type` (the
 `content-type`, `text/plain; charset=utf-8` unless given), `status` (200 unless given,
-200 to 599, but not 204, 205 or 304, which have no body) and `headers`, taken as
-[respond](/docs/reference/respond/) takes them. See [Streaming](/docs/routes/#streaming).
+200 to 599, but not 204, 205 or 304, which have no body), `headers`, taken as
+[respond](/docs/reference/respond/) takes them, and `trailers` (a map of trailing
+headers sent on HTTP/2 and HTTP/3 after the stream finishes; `send(data, { trailers })`
+can also supply or merge trailers at the end of the stream). See [Streaming](/docs/routes/#streaming).
 
 ### Examples
+
+```quillo noexec
+route GET /stream-trailers = stream((send) => {
+    send("part 1\n")
+    send("part 2\n", { trailers: { "x-checksum": "abc123", "x-stream-end": "ok" } })
+})
+```
 
 ```quillo noexec
 route GET /orders.csv = stream((send) => {

@@ -12,8 +12,17 @@ null as nothing); header names are made lower case and values become text, but a
 null one, which means no such header. The
 status must be 200 to 599: a 1xx is an interim answer, after which the client waits for
 the real one, so it is refused. The value's fields are `status`, `body` and `headers`.
+For HTTP/2 (`h2`, `h2c`) and HTTP/3 responses, `trailers` in the headers map (a map of
+lowercase string names to values) sends trailing headers after the body (ignored on
+HTTP/1.x).
 
 ### Examples
+
+```quillo noexec
+route GET /api/digest = respond(200, { ok: true }, {
+    trailers: { "x-checksum": "sha256:9f86d0", "x-done": "yes" },
+})
+```
 
 ```quillo
 let r = respond(201, { id: 7 }, { location: "/items/7" })

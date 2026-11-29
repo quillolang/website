@@ -4,14 +4,17 @@ group: HTTP client
 
 ### What it does
 
-Fetches a URL with GET and gives the answer as a map `{ status, ok, headers, body,
-json }`: `ok` is true for a 2xx status, `headers` has its names in lower case, `body`
+Fetches a URL with GET and gives the answer as a map `{ status, ok, headers, trailers,
+cookies, body, json }`: `ok` is true for a 2xx status, `headers` and `trailers` have
+their names in lower case (`trailers` holds HTTP/2 or HTTP/3 trailing headers sent after
+the body), `body`
 is the text (bytes that are not UTF-8 replaced; a body longer than 64 MiB is an error
 value that says to read it with `http.stream`, *since 0.7*) and `json` is the body
 parsed as JSON, or null. A header the server sent more than once is one value, joined
 with `, `; `set-cookie`, which cannot be joined so, has its lines joined by a line break,
 and each one is also in `cookies`, a list. The second argument is a map of request
-headers, the third a map of options: `redirects` (0 to 20; 5 unless given),
+headers, the third a map of options: `http` (`"auto"`, `"1"`, `"2"`, `"h2c"`, or `"3"`
+for HTTP/3 over QUIC), `redirects` (0 to 20; 5 unless given),
 `public_only`, `cache` (seconds, up to a day), `timeout` (seconds, up to 300), `ca` (a
 PEM file of the certificate authorities to trust instead of the usual public ones, or
 `"system"` for the machine's own), and `cert` with `key` (PEM files: a client
@@ -26,6 +29,12 @@ if r.ok { print(r.json.name) } else { print(r.status, r.body) }
 
 http.get(url, { authorization: `Bearer ${env("API_KEY")}` }, { timeout: 5 })
 http.get("https://api.example.com/rates", {}, { cache: 60 })    // asked once a minute
+
+// Force HTTP/1.1, HTTP/2 (ALPN), HTTP/2 cleartext (h2c), or HTTP/3 (QUIC) and inspect trailers
+let h2  = http.get("https://localhost:8443/digest", {}, { http: "2", ca: "cert.pem" })
+let h2c = http.get("http://127.0.0.1:8081/digest", {}, { http: "h2c" })
+let h3  = http.get("https://localhost:8443/digest", {}, { http: "3", ca: "cert.pem" })
+print(h2.trailers["x-checksum"], h3.trailers["x-checksum"])
 ```
 
 A server that refuses the connection, and a URL that is not one:
@@ -157,7 +166,7 @@ print(http.get("http://127.0.0.1:9/", {}, { timout: 5 }))
 ```
 
 ```output
-line 1: `http.get`: unknown option `timout` (the options are redirects, public_only, cache, timeout, ca, cert, key, save, max_bytes)
+line 1: `http.get`: unknown option `timout` (the options are redirects, public_only, cache, timeout, ca, cert, key, save, max_bytes, http)
 ```
 
 ```quillo error

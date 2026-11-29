@@ -5,9 +5,9 @@ group: HTTP client
 ### What it does
 
 Sends a PATCH with a body, as [http.post](/docs/reference/http.post/) sends a POST,
-and gives the answer as a map `{ status, ok, headers, body, json }`. A map or a list
+and gives the answer as a map `{ status, ok, headers, trailers, cookies, body, json }`. A map or a list
 goes as JSON, text as `text/plain`, HTML as `text/html`; `null` sends no body. Headers
-come third, options (`redirects`, `public_only`, `timeout`, `ca`, `cert`, `key`)
+come third, options (`http`, `redirects`, `public_only`, `timeout`, `ca`, `cert`, `key`)
 fourth. A `307` or `308` is followed with the same method and body; to another origin,
 only the `accept`, `accept-language`, `content-type` and `user-agent` headers go on, as
 for [http.get](/docs/reference/http.get/).

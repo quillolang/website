@@ -10,10 +10,11 @@ name when `send` is given a second argument, and `send(null)` is a comment, whic
 keeps a quiet connection open. The second argument may be a map, `send(value, { event,
 id, retry })`: the event's name, an id, which a browser sends back as `Last-Event-ID`
 when it connects again (`listen` does), and `retry`, how many milliseconds it waits
-before it does. `send(null, { id })` sends the id alone. The `content-type` is `text/event-stream` with
+before it does (`trailers` inside the second argument or in `events`'s `options` sends
+HTTP/2 or HTTP/3 trailing headers when the SSE stream finishes). `send(null, { id })` sends the id alone. The `content-type` is `text/event-stream` with
 `cache-control: no-cache`. The options are `status` (200 unless given, 200 to 599,
-but not 204, 205 or 304, which have no body) and `headers`, taken as
-[respond](/docs/reference/respond/) takes them. A page follows the events with `listen`
+but not 204, 205 or 304, which have no body), `headers` (taken as
+[respond](/docs/reference/respond/) takes them), and `trailers`. A page follows the events with `listen`
 or `receive`. See
 [Streaming](/docs/routes/#streaming).
 
