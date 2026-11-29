@@ -66,9 +66,11 @@ route POST /items { json: { name: str } } {
   "data:..." ``.
 - Without headers the map is empty: the server adds its own (`date`, `server`,
   `x-request-id`, `x-content-type-options`), and `content-length`,
-  `transfer-encoding`, `connection` and `date` are the server's whatever is given.
+  `transfer-encoding`, `connection` (`"close"` on HTTP/1.1 is acted on), `keep-alive`,
+  `proxy-connection`, `te`, `upgrade` (outside 101) and `date` are the server's whatever is given.
 - The body is kept as it is: html stays html, an error value stays an error value.
-- A `205` goes out with no body, whatever is given, as HTTP asks; a `304` too. The
+- `204`, `205` and `304` go out with no body (and `204` with no `content-type` or trailers),
+  whatever is given, as HTTP asks. The
   status line carries its reason phrase (`418 I'm a teapot`, `451 Unavailable For Legal
   Reasons`).
 - A route's answer with an `etag` header gets a `304` with no body when a GET or HEAD
