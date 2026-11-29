@@ -11,15 +11,17 @@ set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 quillo_dir=$(cd "${QUILLO_DIR:-$here/../quillo}" && pwd)
+examples_dir=$(cd "${QUILLO_EXAMPLES:-$here/../quillo-examples}" && pwd)
+components_dir=$(cd "${QUILLO_COMPONENTS:-$here/../quillo-components}" && pwd)
 quillo="$quillo_dir/target/release/quillo"
 QUILLO_DIR="$quillo_dir" "$here/link.sh"
 port=${PORT:-8790}
 out="$here/dist"
 
 rm -rf "$out"
-mkdir -p "$out/_quillo/b"
+mkdir -p "$out/_quillo/b" "$out/_quillo/r"
 
-"$quillo" run "$here/main.qwe" --port "$port" --log off &
+"$quillo" run "$here/main.qwe" --allow-path "$quillo_dir" --allow-path "$examples_dir" --allow-path "$components_dir" --port "$port" --log off &
 pid=$!
 trap 'kill $pid 2>/dev/null' EXIT
 
@@ -30,11 +32,26 @@ until curl -sf -o /dev/null "http://127.0.0.1:$port/"; do
     sleep 0.2
 done
 
+fetch_js() {
+    url="$1"
+    [ -f "$out$url" ] && return 0
+    mkdir -p "$(dirname "$out$url")"
+    curl -sf "http://127.0.0.1:$port$url" -o "$out$url"
+    for dep in $(grep -oh '/_quillo/[bcr]/[0-9a-f]*\.js' "$out$url" 2>/dev/null | sort -u); do
+        fetch_js "$dep"
+    done
+}
+
 curl -sf "http://127.0.0.1:$port/sitemap.txt" -o "$out/sitemap.txt"
 curl -sf "http://127.0.0.1:$port/sitemap.xml" -o "$out/sitemap.xml"
-for path in $(sed 's|^https://[^/]*||' "$out/sitemap.txt"); do
+sed 's|^https://[^/]*||' "$out/sitemap.txt" | while IFS= read -r path; do
+    [ -z "$path" ] && continue
+    url_path=$(printf '%s' "$path" | sed 's/ /%20/g')
     mkdir -p "$out$path"
-    curl -sf "http://127.0.0.1:$port$path" -o "$out${path}index.html"
+    curl -sf "http://127.0.0.1:$port$url_path" -o "$out${path}index.html"
+    for js in $(grep -oh '/_quillo/[bcr]/[0-9a-f]*\.js' "$out${path}index.html" 2>/dev/null | sort -u); do
+        fetch_js "$js"
+    done
 done
 curl -sf "http://127.0.0.1:$port/favicon.svg" -o "$out/favicon.svg"
 curl -sf "http://127.0.0.1:$port/favicon.png" -o "$out/favicon.png"
@@ -46,9 +63,6 @@ curl -sf "http://127.0.0.1:$port/banner.png" -o "$out/banner.png"
 mkdir -p "$out/fonts"
 for f in "$here"/public/fonts/*.woff2; do
     curl -sf "http://127.0.0.1:$port/fonts/${f##*/}" -o "$out/fonts/${f##*/}"
-done
-for js in $(find "$out" -name index.html -exec grep -oh '/_quillo/b/[0-9a-f]*\.js' {} + | sort -u); do
-    curl -sf "http://127.0.0.1:$port$js" -o "$out$js"
 done
 
 # The kit's files, to download: the whole kit in one file, each component, and a
