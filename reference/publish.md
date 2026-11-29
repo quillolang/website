@@ -50,7 +50,9 @@ null
   it: keep such text away from the end (`room:${id}:msgs`), or check it.
 - With tenants, a topic belongs to the tenant it is published for, so it wakes only
   that tenant's pages; in a mounted program it belongs to the mount. A `publish` made
-  for no tenant (a job, a script) wakes no tenant's page.
+  for no tenant (a job, a script) wakes no tenant's page. Topic keys stay the same across
+  visitors and restarts so cached pages keep updating, so keep emails, tokens and other
+  private text out of topic names.
 - Inside `db.transaction` the announcement waits for the commit and is dropped on
   rollback. A global's own (`var:todos`) is not dropped, as the global keeps its value:
   it is made when the outermost transaction ends, whatever its outcome.

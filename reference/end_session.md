@@ -44,9 +44,10 @@ null
 
 - Ending a session that does not exist is fine: the cookie's removal goes out and
   `session()` stays `{}`.
-- It removes the cookie from one browser. A copy someone kept stays valid until it
-  expires: to sign out everywhere, keep a session id in the session and a table of
-  live ids, delete from the table, then `end_session()`.
+- It removes the cookie from one browser and stops that cookie from opening `/_quillo/mcp`. A
+  copy someone kept stays valid on routes until it expires: to sign out everywhere on routes
+  too, keep a session id in the session and a table of live ids, delete from the table, then
+  `end_session()`.
 - Other cookies stay; `delete_cookie` removes those.
 - The MCP tokens it ends are those made in this session for its user. A token made in
   another session of the same user (another browser, an earlier sign-in) stays until it
