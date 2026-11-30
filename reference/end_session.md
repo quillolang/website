@@ -5,8 +5,9 @@ group: Cookies and sessions
 ### What it does
 
 Forgets the visitor's session: the session cookie is removed from the browser with the
-request's answer, and `session()` is `{}` from here on. Logging out. In a program with
-tools for AI clients, it also ends the MCP tokens made in that session for its user (see
+request's answer, and `session()` is `{}` from here on. Logging out. It also closes active
+channel connections and ends channel tickets for that session, and in a program with
+tools for AI clients it ends the MCP tokens made in that session for its user (see
 [mcp_token](/docs/reference/mcp_token/)), so an AI client the visitor gave one to can no
 longer call as them. It gives null. `set_session(null)` does the same. See [Headers, cookies and
 sessions](/docs/headers-cookies-sessions/#sessions).
@@ -44,7 +45,8 @@ null
 
 - Ending a session that does not exist is fine: the cookie's removal goes out and
   `session()` stays `{}`.
-- It removes the cookie from one browser and stops that cookie from opening `/_quillo/mcp`. A
+- It removes the cookie from one browser, stops that cookie from opening `/_quillo/mcp`, and
+  closes active WebSocket/WebTransport channels and channel tickets opened for that session. A
   copy someone kept stays valid on routes until it expires: to sign out everywhere on routes
   too, keep a session id in the session and a table of live ids, delete from the table, then
   `end_session()`.
