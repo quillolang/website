@@ -64,7 +64,7 @@ print(unwatched(42))
 ```
 
 ```output
-line 1: `unwatched` expects a function as argument 1, got int
+line 1: `unwatched`'s `f` must be a function, got int 42
 ```
 
 ### Chaining

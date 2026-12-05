@@ -49,7 +49,7 @@ print(math.tanh(dec("1")))
 ```
 
 ```output
-line 1: `math.tanh` expects a number as argument 1, got dec (this works on floats: convert a dec with float(x))
+line 1: `math.tanh`'s `x` must be num, got dec 1m (this works on floats: convert a dec with float(x))
 ```
 
 ### Chaining

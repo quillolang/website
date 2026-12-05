@@ -54,7 +54,7 @@ print(drop({ a: 1 }, 1))
 ```
 
 ```output
-line 1: `drop` expects a list as argument 1, got map
+line 1: `drop`'s `x` must be list, got map { a: 1 }
 ```
 
 ```quillo error
@@ -62,7 +62,7 @@ print(drop([1, 2]))
 ```
 
 ```output
-line 1: `drop` expects an int as argument 2, got nothing
+line 1: `drop`'s `n` must be int, got nothing
 ```
 
 ### Chaining

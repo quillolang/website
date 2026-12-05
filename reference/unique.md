@@ -64,7 +64,7 @@ print(unique("aab"))
 ```
 
 ```output
-line 1: `unique` expects a list as argument 1, got str
+line 1: `unique`'s `xs` must be list, got str "aab"
 ```
 
 ### Chaining

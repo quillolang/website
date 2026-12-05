@@ -46,7 +46,7 @@ print(math.isfinite("1"))
 ```
 
 ```output
-line 1: `math.isfinite` expects a number as argument 1, got str
+line 1: `math.isfinite`'s `x` must be num, got str "1"
 ```
 
 ### Chaining

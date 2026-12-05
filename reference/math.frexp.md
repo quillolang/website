@@ -50,7 +50,7 @@ print(math.frexp(null))
 ```
 
 ```output
-line 1: `math.frexp` expects a number as argument 1, got null
+line 1: `math.frexp`'s `x` must be num, got null
 ```
 
 ### Chaining

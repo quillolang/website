@@ -59,7 +59,7 @@ print(merge({ a: 1 }, [1]))
 ```
 
 ```output
-line 1: `merge` expects a map as argument 2, got list
+line 1: `merge`'s `b` must be map, got list [1]
 ```
 
 A third map is a runtime error, and one for `quillo check` when the call is written

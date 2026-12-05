@@ -83,7 +83,7 @@ print(re.find("abc", "(?=b)"))
 ```
 
 ```output
-line 1: `re.find`: lookahead and lookbehind ((?= (?! (?<= (?<!) are not supported
+line 1: `re.find`: the pattern "(?=b)", at character 1: lookahead and lookbehind ((?= (?! (?<= (?<!) are not supported
 ```
 
 ```quillo error
@@ -91,7 +91,7 @@ print(re.find("abc", "b", 1))
 ```
 
 ```output
-line 1: `re.find` expects a str as argument 3, got int
+line 1: `re.find`'s `flags` must be str, got int 1
 ```
 
 ### Chaining

@@ -48,7 +48,7 @@ print(math.sumprod([9223372036854775807, 1], [2, 1]))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `math.sumprod` gives an int past what an int holds; use floats
 ```
 
 ### Errors
@@ -70,7 +70,7 @@ print(math.sumprod([1, "2"], [3, 4]))
 ```
 
 ```output
-line 1: `math.sumprod` expects a list of numbers, but item 1 is str
+line 1: `math.sumprod` expects a list of numbers, but `[1]` is str
 ```
 
 ### Chaining

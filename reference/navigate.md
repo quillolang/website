@@ -89,7 +89,7 @@ print(navigate(42))
 ```
 
 ```output
-line 1: `navigate` expects a str as argument 1, got int
+line 1: `navigate`'s `path` must be str, got int 42
 ```
 
 ```quillo error

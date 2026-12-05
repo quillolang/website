@@ -58,7 +58,7 @@ print(keys([1, 2]))
 ```
 
 ```output
-line 1: `keys` expects a map as argument 1, got list
+line 1: `keys`'s `m` must be map, got list [1, 2]
 ```
 
 ### Chaining

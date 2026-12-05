@@ -56,7 +56,7 @@ print(math.isqrt(2.5))
 ```
 
 ```output
-line 1: `math.isqrt` expects an int as argument 1, got float
+line 1: `math.isqrt`'s `n` must be int, got float 2.5
 ```
 
 ### Chaining

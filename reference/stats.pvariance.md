@@ -59,7 +59,7 @@ print(stats.pvariance([1, 2], "x"))
 ```
 
 ```output
-line 1: `stats.pvariance` expects a number as argument 2, got str
+line 1: `stats.pvariance`'s `mean` must be num, got str "x"
 ```
 
 ### Chaining

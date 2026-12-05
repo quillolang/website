@@ -50,7 +50,7 @@ print(values("ab"))
 ```
 
 ```output
-line 1: `values` expects a map as argument 1, got str
+line 1: `values`'s `m` must be map, got str "ab"
 ```
 
 ### Chaining

@@ -54,7 +54,7 @@ print(stats.multimode("aab"))
 ```
 
 ```output
-line 1: `stats.multimode` expects a list as argument 1, got str
+line 1: `stats.multimode`'s `data` must be list, got str "aab"
 ```
 
 ### Chaining

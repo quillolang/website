@@ -48,7 +48,7 @@ print(abs("x"))
 ```
 
 ```output
-line 1: `abs` expects a number as argument 1, got str
+line 1: `abs`'s `x` must be num, got str "x"
 ```
 
 ```quillo error
@@ -56,7 +56,7 @@ print(abs(-9223372036854775808))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `abs(-9223372036854775808)` has no positive int; `abs(float(x))` gives a float
 ```
 
 ### Chaining

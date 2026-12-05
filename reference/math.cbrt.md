@@ -49,7 +49,7 @@ print(math.cbrt("8"))
 ```
 
 ```output
-line 1: `math.cbrt` expects a number as argument 1, got str
+line 1: `math.cbrt`'s `x` must be num, got str "8"
 ```
 
 ```quillo error

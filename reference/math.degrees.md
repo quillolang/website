@@ -38,7 +38,7 @@ print(math.degrees(math.inf), math.degrees(math.nan))
 ```output
 720.0 -45.0
 0.0
-90.0 30.000000000000004
+90.0 29.999999999999996
 inf NaN
 ```
 
@@ -52,7 +52,7 @@ print(math.degrees("3.14"))
 ```
 
 ```output
-line 1: `math.degrees` expects a number as argument 1, got str
+line 1: `math.degrees`'s `x` must be num, got str "3.14"
 ```
 
 ```quillo

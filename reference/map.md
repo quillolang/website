@@ -62,7 +62,7 @@ print(map("abc", (x) => x))
 ```
 
 ```output
-line 1: `map` expects a list as argument 1, got str
+line 1: `map`'s `xs` must be list, got str "abc"
 ```
 
 ```quillo error
@@ -70,7 +70,7 @@ print(map([1, 2], 5))
 ```
 
 ```output
-line 1: `map` expects a function as argument 2, got int
+line 1: `map`'s `f` must be a function, got int 5
 ```
 
 ```quillo error
@@ -79,7 +79,7 @@ print(map([1, "x"], (x) => x * 2))
 
 ```output
 line 1: cannot multiply str and int
-  in a function, called at main.qwe:1
+  in the function made at main.qwe:1, called at main.qwe:1
 ```
 
 ### Chaining

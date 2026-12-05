@@ -55,7 +55,7 @@ print(join("abc", ","))
 ```
 
 ```output
-line 1: `join` expects a list as argument 1, got str
+line 1: `join`'s `xs` must be list, got str "abc"
 ```
 
 ### Chaining

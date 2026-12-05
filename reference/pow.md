@@ -74,7 +74,7 @@ print(pow(2, 64))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `pow(2, 64)` is past the largest int: `pow(2.0, 64)` gives a float, `pow(dec(2), 64)` a dec
 ```
 
 ```quillo error
@@ -82,7 +82,7 @@ print(pow("2", 2))
 ```
 
 ```output
-line 1: `pow` expects a number as argument 1, got str
+line 1: `pow`'s `x` must be num, got str "2"
 ```
 
 ```quillo error

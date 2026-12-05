@@ -63,7 +63,7 @@ print(reduce([1, 2], (acc, x) => acc + x))
 ```
 
 ```output
-line 1: `reduce` expects a function as argument 3, got nothing
+line 1: `reduce`'s `f` must be a function, got nothing
 ```
 
 ```quillo error
@@ -71,7 +71,7 @@ print(reduce([1, 2], 0, (acc) => acc))
 ```
 
 ```output
-line 1: `<fn>` takes 1 argument, got 2
+line 1: the function made at main.qwe:1 takes 1 argument, got 2: (acc)
 ```
 
 ### Chaining

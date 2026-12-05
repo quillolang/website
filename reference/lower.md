@@ -55,7 +55,7 @@ print(lower(42))
 ```
 
 ```output
-line 1: `lower` expects a str as argument 1, got int
+line 1: `lower`'s `s` must be str, got int 42
 ```
 
 ### Chaining

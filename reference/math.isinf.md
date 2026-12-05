@@ -45,7 +45,7 @@ print(math.isinf("inf"))
 ```
 
 ```output
-line 1: `math.isinf` expects a number as argument 1, got str
+line 1: `math.isinf`'s `x` must be num, got str "inf"
 ```
 
 ### Chaining

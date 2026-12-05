@@ -80,7 +80,7 @@ print(env(42))
 ```
 
 ```output
-line 1: `env` expects a str as argument 1, got int
+line 1: `env`'s `name` must be str, got int 42
 ```
 
 ### Chaining

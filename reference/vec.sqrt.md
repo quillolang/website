@@ -47,7 +47,7 @@ print(vec.sqrt(3))
 ```
 
 ```output
-line 1: `vec.sqrt` expects a list as argument 1, got int
+line 1: `vec.sqrt`'s `xs` must be list, got int 3
 ```
 
 ### Chaining

@@ -46,15 +46,24 @@ fn response error
 
 ### Errors
 
-`type_of` never fails: every value has a kind, `null` included, and no argument at all
-is `null`.
+`type_of` never fails on a value: every value has a kind, `null` and functions
+included. Called with no argument it stops, as `quillo check` says *(since 0.8.24: it
+gave `null`)*.
 
 ```quillo
-print(type_of(), type_of(type_of))
+print(type_of(null), type_of(type_of))
 ```
 
 ```output
 null fn
+```
+
+```quillo error
+print(type_of())
+```
+
+```output
+line 1: `type_of` takes 1 argument, got 0: type_of(x)
 ```
 
 ### Chaining

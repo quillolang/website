@@ -52,7 +52,7 @@ print(set(m, int("q"), 1))
 { b: 2, a: 1, c: null } true
 { a: 1 }
 { "0": 0, "1": 1, "2": 4, "3": 9, "4": 16 }
-err("not an int: \"q\"")
+err("`int`: \"q\" is not an int")
 ```
 
 ### Errors

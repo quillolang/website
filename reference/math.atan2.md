@@ -51,7 +51,7 @@ print(math.atan2(1))
 ```
 
 ```output
-line 1: `math.atan2` expects a number as argument 2, got nothing
+line 1: `math.atan2`'s `x` must be num, got nothing
 ```
 
 ```quillo error
@@ -59,7 +59,7 @@ print(math.atan2("1", 2))
 ```
 
 ```output
-line 1: `math.atan2` expects a number as argument 1, got str
+line 1: `math.atan2`'s `y` must be num, got str "1"
 ```
 
 ### Chaining

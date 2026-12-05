@@ -67,7 +67,7 @@ print(math.isclose(1, "1"))
 ```
 
 ```output
-line 1: `math.isclose` expects a number as argument 2, got str
+line 1: `math.isclose`'s `b` must be num, got str "1"
 ```
 
 ### Chaining

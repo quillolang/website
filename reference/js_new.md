@@ -45,18 +45,18 @@ route GET / = <html><head><script src="/assets/chart.js"></script></head>
   as many arguments as it declares.
 - Calling it in the component's own code (not only in `@mount`) makes the component
   load its bundle as soon as the page is idle.
-- On the server it gives `null`, whatever the name.
+- While the server renders a component it gives `null`, whatever the name. Anywhere
+  else on the server (the top level, a route, a `server fn`, a job) it is an error, in
+  `quillo check` and as the program runs *(since 0.8.24: it gave `null`)*.
 - `quillo check` refuses a first argument that is not a string: `js_new(42)` is
   `` argument 1 of `js_new` must be str, got int ``.
 
-```quillo
-print(js_new("Chart", 1, 2))
-print(js_new("Map") ?? "no page")
+```quillo error
+print(js_new("Map"))
 ```
 
 ```output
-null
-no page
+line 1: `js_new` calls the browser's JavaScript, and the top level runs on the server: call it in a component's event handler or @mount
 ```
 
 ### Errors

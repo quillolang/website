@@ -56,7 +56,7 @@ print(stats.median(["a", "b"]))
 ```
 
 ```output
-line 1: `stats.median` expects a list of numbers, but item 0 is str
+line 1: `stats.median` expects a list of numbers, but `[0]` is str
 ```
 
 ### Chaining

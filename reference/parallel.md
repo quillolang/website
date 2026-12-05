@@ -73,7 +73,7 @@ print(parallel())
 ```output
 [1, "two"]
 ["slow", "fast"]
-[err("boom"), err("not an int: \"x\""), 3]
+[err("boom"), err("`int`: \"x\" is not an int"), 3]
 []
 ```
 
@@ -96,8 +96,8 @@ print(parallel(() => 1, () => upper(42)))
 ```
 
 ```output
-line 1: `upper` expects a str as argument 1, got int
-  in a function, called at main.qwe:1
+line 1: `upper`'s `s` must be str, got int 42
+  in the function made at main.qwe:1, called at main.qwe:1
 ```
 
 ### Chaining

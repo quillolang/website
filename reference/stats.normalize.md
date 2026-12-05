@@ -48,7 +48,7 @@ print(stats.normalize([1, null]))
 ```
 
 ```output
-line 1: `stats.normalize` expects a list of numbers, but item 1 is null
+line 1: `stats.normalize` expects a list of numbers, but `[1]` is null
 ```
 
 ### Chaining

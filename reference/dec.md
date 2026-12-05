@@ -55,9 +55,9 @@ print([dec("1.50")], { price: dec("1.50") })
 
 ```output
 1.500 true
-7.25 1000 err("not a decimal: \"1,5\"") err("not a decimal: \"\"")
+7.25 1000 err("`dec`: \"1,5\" is not a decimal") err("`dec`: \"\" is not a decimal")
 79228162514264337593543950335
-err("not a decimal: \"79228162514264337593543950336\"") err("cannot convert float to dec: it is too large, or not a number") err("cannot convert float to dec: it is too large, or not a number")
+err("`dec`: \"79228162514264337593543950336\" is not a decimal") err("cannot convert float to dec: it is too large, or not a number") err("cannot convert float to dec: it is too large, or not a number")
 err("cannot convert null to dec") err("cannot convert bool to dec") 0.3333333333333333333333333333
 [1.50m] { price: 1.50m }
 ```
@@ -75,7 +75,7 @@ print(is_err(d), d.error, dec("abc") ?? dec(0))
 ```
 
 ```output
-true not a decimal: "abc" 0
+true `dec`: "abc" is not a decimal 0
 ```
 
 ```quillo error
@@ -91,7 +91,7 @@ print(dec("79228162514264337593543950335") + dec("1"))
 ```
 
 ```output
-line 1: decimal overflow
+line 1: decimal overflow: 79228162514264337593543950335m + 1m is past the largest dec, 79228162514264337593543950335; a float holds numbers this large
 ```
 
 ### Chaining

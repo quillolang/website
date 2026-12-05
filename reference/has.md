@@ -40,7 +40,7 @@ print(has(m, int("q")))
 true true false
 false false
 true
-err("not an int: \"q\"")
+err("`int`: \"q\" is not an int")
 ```
 
 ### Errors
@@ -53,7 +53,7 @@ print(has(3, "a"))
 ```
 
 ```output
-line 1: `has` expects a map as argument 1, got int
+line 1: `has`'s `m` must be map, got int 3
 ```
 
 ### Chaining

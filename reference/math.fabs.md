@@ -48,7 +48,7 @@ print(math.fabs("x"))
 ```
 
 ```output
-line 1: `math.fabs` expects a number as argument 1, got str
+line 1: `math.fabs`'s `x` must be num, got str "x"
 ```
 
 ```quillo error
@@ -56,7 +56,7 @@ print(math.fabs(dec("-1")))
 ```
 
 ```output
-line 1: `math.fabs` expects a number as argument 1, got dec (this works on floats: convert a dec with float(x))
+line 1: `math.fabs`'s `x` must be num, got dec -1m (this works on floats: convert a dec with float(x))
 ```
 
 ### Chaining

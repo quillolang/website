@@ -68,7 +68,7 @@ print(vec.linspace(0, 1, 2.5))
 ```
 
 ```output
-line 1: `vec.linspace` expects an int as argument 3, got float
+line 1: `vec.linspace`'s `n` must be int, got float 2.5
 ```
 
 ### Chaining

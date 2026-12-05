@@ -54,7 +54,7 @@ print(take(5, 1))
 ```
 
 ```output
-line 1: `take` expects a list as argument 1, got int
+line 1: `take`'s `x` must be list, got int 5
 ```
 
 ```quillo error
@@ -62,7 +62,7 @@ print(take([1, 2], "2"))
 ```
 
 ```output
-line 1: `take` expects an int as argument 2, got str
+line 1: `take`'s `n` must be int, got str "2"
 ```
 
 ### Chaining

@@ -56,7 +56,7 @@ print(stats.describe([1, "a"]))
 ```
 
 ```output
-line 1: `stats.describe` expects a list of numbers, but item 1 is str
+line 1: `stats.describe` expects a list of numbers, but `[1]` is str
 ```
 
 ```quillo error
@@ -64,7 +64,7 @@ print(stats.describe(42))
 ```
 
 ```output
-line 1: `stats.describe` expects a list as argument 1, got int
+line 1: `stats.describe`'s `data` must be list, got int 42
 ```
 
 ### Chaining

@@ -54,7 +54,7 @@ print(math.fsum([1, "x"]))
 ```
 
 ```output
-line 1: `math.fsum` expects a list of numbers, but item 1 is str
+line 1: `math.fsum` expects a list of numbers, but `[1]` is str
 ```
 
 ### Chaining

@@ -52,7 +52,7 @@ print(vec.norm([1], "x"))
 ```
 
 ```output
-line 1: `vec.norm` expects a number as argument 2, got str
+line 1: `vec.norm`'s `p` must be num, got str "x"
 ```
 
 ### Chaining

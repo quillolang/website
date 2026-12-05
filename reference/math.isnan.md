@@ -48,7 +48,7 @@ print(math.isnan(null))
 ```
 
 ```output
-line 1: `math.isnan` expects a number as argument 1, got null
+line 1: `math.isnan`'s `x` must be num, got null
 ```
 
 ### Chaining

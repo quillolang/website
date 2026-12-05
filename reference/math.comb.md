@@ -45,7 +45,7 @@ print(math.comb(100, 50))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `math.comb` gives an int past what an int holds; use floats
 ```
 
 ### Errors
@@ -66,7 +66,7 @@ print(math.comb(5, 2.5))
 ```
 
 ```output
-line 1: `math.comb` expects an int as argument 2, got float
+line 1: `math.comb`'s `k` must be int, got float 2.5
 ```
 
 ### Chaining

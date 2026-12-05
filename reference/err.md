@@ -61,7 +61,7 @@ print(err("x") + 1)
 ```
 
 ```output
-line 1: cannot add error and int
+line 1: cannot add error and int: the left side failed before this, main.qwe:1: x (pass it on with `?`, or give a value with `??`)
 ```
 
 ### Chaining
@@ -78,7 +78,7 @@ print(match int("x") { error as e => `failed: ${e.error}`, _ => "ok" })
 
 ```output
 42 err("bad age: x")
-failed: not an int: "x"
+failed: `int`: "x" is not an int
 ```
 
 ### See also

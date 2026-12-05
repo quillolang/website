@@ -44,7 +44,7 @@ print(get(m, int("q"), "dflt"))
 null 0
 five x
 null dflt
-err("not an int: \"q\"")
+err("`int`: \"q\" is not an int")
 ```
 
 ### Errors
@@ -57,7 +57,7 @@ print(get([1, 2], 0))
 ```
 
 ```output
-line 1: `get` expects a map as argument 1, got list
+line 1: `get`'s `m` must be map, got list [1, 2]
 ```
 
 ### Chaining

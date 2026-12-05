@@ -89,7 +89,7 @@ print(markdown(null))
 ```
 
 ```output
-line 1: `markdown` expects a str as argument 1, got null
+line 1: `markdown`'s `text` must be str, got null
 ```
 
 ```quillo error

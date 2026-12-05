@@ -83,7 +83,7 @@ print(delete_file(1))
 ```
 
 ```output
-line 1: `delete_file` expects a str as argument 1, got int
+line 1: `delete_file`'s `path` must be str, got int 1
 ```
 
 ### Chaining

@@ -86,7 +86,7 @@ print(db.migrate())
 ```
 
 ```output
-line 4: db.migrate: migration 002_bad.sql failed: table t already exists in create table t (a) at offset 13
+line 4: db.migrate: migrations/002_bad.sql:1: table t already exists (in `create table t (a)`; the file was rolled back)
 ```
 
 ### Chaining

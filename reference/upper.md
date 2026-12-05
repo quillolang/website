@@ -50,7 +50,7 @@ print(upper(42))
 ```
 
 ```output
-line 1: `upper` expects a str as argument 1, got int
+line 1: `upper`'s `s` must be str, got int 42
 ```
 
 ### Chaining

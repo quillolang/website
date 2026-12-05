@@ -56,7 +56,7 @@ print(split(42, ","))
 ```
 
 ```output
-line 1: `split` expects a str as argument 1, got int
+line 1: `split`'s `s` must be str, got int 42
 ```
 
 ### Chaining

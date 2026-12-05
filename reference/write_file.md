@@ -93,7 +93,7 @@ print(write_file(42, "x"))
 ```
 
 ```output
-line 1: `write_file` expects a str as argument 1, got int
+line 1: `write_file`'s `path` must be str, got int 42
 ```
 
 ### Chaining

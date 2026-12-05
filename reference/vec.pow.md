@@ -53,7 +53,7 @@ print(vec.pow([1, "a"], 2))
 ```
 
 ```output
-line 1: `vec.pow` expects a list of numbers, but item 1 is str
+line 1: `vec.pow` expects a list of numbers, but `[1]` is str
 ```
 
 ```quillo error
@@ -61,7 +61,7 @@ print(vec.pow([1, 2]))
 ```
 
 ```output
-line 1: `vec.pow` expects a number as argument 2, got nothing
+line 1: `vec.pow`'s `p` must be num, got nothing
 ```
 
 ### Chaining

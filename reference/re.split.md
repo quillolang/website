@@ -78,7 +78,7 @@ print(re.split("abc", "(?!b)"))
 ```
 
 ```output
-line 1: `re.split`: lookahead and lookbehind ((?= (?! (?<= (?<!) are not supported
+line 1: `re.split`: the pattern "(?!b)", at character 1: lookahead and lookbehind ((?= (?! (?<= (?<!) are not supported
 ```
 
 ```quillo error
@@ -86,7 +86,7 @@ print(re.split(42, ","))
 ```
 
 ```output
-line 1: `re.split` expects a str as argument 1, got int
+line 1: `re.split`'s `text` must be str, got int 42
 ```
 
 ### Chaining

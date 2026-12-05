@@ -59,9 +59,9 @@ print(read_file("u.txt"), len(read_file("u.txt")))
 ```
 
 ```output
-err("read_file: missing.txt: No such file or directory (os error 2)")
+err("read_file: missing.txt: no such file")
 err("read_file: path must stay inside the program's folder: ../secret.txt; `--allow-path ..` (on `quillo run` or `quillo mcp`) lets the program read it") err("read_file: path must stay inside the program's folder: /etc/hosts; `--allow-path /etc` (on `quillo run` or `quillo mcp`) lets the program read it") err("read_file: path must stay inside the program's folder: ")
-err("read_file: notes: Is a directory (os error 21)")
+err("read_file: notes is a folder, not a file")
 42 true
 true
 añb € 5
@@ -78,7 +78,7 @@ print(is_err(r), r.error)
 ```
 
 ```output
-true read_file: missing.txt: No such file or directory (os error 2)
+true read_file: missing.txt: no such file
 ```
 
 ```quillo error
@@ -86,7 +86,7 @@ print(read_file(42))
 ```
 
 ```output
-line 1: `read_file` expects a str as argument 1, got int
+line 1: `read_file`'s `path` must be str, got int 42
 ```
 
 ### Chaining

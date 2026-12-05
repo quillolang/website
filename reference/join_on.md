@@ -102,7 +102,7 @@ print(join_on([{ a: 1 }], [{ a: 1 }]))
 ```
 
 ```output
-line 1: `join_on` expects a str as argument 3, got nothing
+line 1: `join_on`'s `key` must be str, got nothing
 ```
 
 ### Chaining

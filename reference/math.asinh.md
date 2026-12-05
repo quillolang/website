@@ -48,7 +48,7 @@ print(math.asinh("1"))
 ```
 
 ```output
-line 1: `math.asinh` expects a number as argument 1, got str
+line 1: `math.asinh`'s `x` must be num, got str "1"
 ```
 
 ### Chaining

@@ -67,7 +67,7 @@ print(sort_by([{ a: 1 }, { b: 2 }], (m) => m.a))
 ```
 
 ```output
-line 1: `sort_by` cannot compare null with int
+line 1: `sort_by` cannot compare null at `[1]` with the int 1 at `[0]`: an item without that field gives null; give one with `?? 0`
 ```
 
 ```quillo error
@@ -75,7 +75,7 @@ print(sort_by([{ n: "1" }, { n: 2 }], (m) => m.n))
 ```
 
 ```output
-line 1: `sort_by` cannot compare int with str
+line 1: `sort_by` cannot compare the int 2 at `[1]` with the str "1" at `[0]`
 ```
 
 ```quillo error
@@ -83,7 +83,7 @@ print(sort_by([1, 2], 3))
 ```
 
 ```output
-line 1: `sort_by` expects a function as argument 2, got int
+line 1: `sort_by`'s `f` must be a function, got int 3
 ```
 
 ### Chaining

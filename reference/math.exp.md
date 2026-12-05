@@ -60,7 +60,7 @@ print(math.exp(null))
 ```
 
 ```output
-line 1: `math.exp` expects a number as argument 1, got null
+line 1: `math.exp`'s `x` must be num, got null
 ```
 
 ### Chaining

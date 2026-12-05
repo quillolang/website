@@ -47,7 +47,7 @@ print(vec.abs([1, "a"]))
 ```
 
 ```output
-line 1: `vec.abs` expects a list of numbers, but item 1 is str
+line 1: `vec.abs` expects a list of numbers, but `[1]` is str
 ```
 
 ### Chaining

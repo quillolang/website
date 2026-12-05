@@ -50,7 +50,7 @@ print(math.gcd(4, 6.5))
 ```
 
 ```output
-line 1: `math.gcd` expects an int as argument 2, got float
+line 1: argument 2 of `math.gcd` must be int, got float 6.5
 ```
 
 ```quillo error
@@ -58,7 +58,7 @@ print(math.gcd(12, [18]))
 ```
 
 ```output
-line 1: `math.gcd` expects an int as argument 2, got list
+line 1: argument 2 of `math.gcd` must be int, got list [18]
 ```
 
 ### Chaining

@@ -78,7 +78,7 @@ print(css(42))
 ```
 
 ```output
-line 1: `css` expects a str as argument 1, got int
+line 1: `css`'s `text` must be str, got int 42
 ```
 
 ### Chaining

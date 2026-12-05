@@ -57,7 +57,7 @@ print(math.exp2("10"))
 ```
 
 ```output
-line 1: `math.exp2` expects a number as argument 1, got str
+line 1: `math.exp2`'s `x` must be num, got str "10"
 ```
 
 ### Chaining

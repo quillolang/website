@@ -49,7 +49,7 @@ print(math.trunc(-1e19))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `math.trunc` gives an int past what an int holds; use floats
 ```
 
 ### Errors
@@ -63,7 +63,7 @@ print(math.trunc(null))
 ```
 
 ```output
-line 1: `math.trunc` expects a number as argument 1, got null
+line 1: `math.trunc`'s `x` must be num, got null
 ```
 
 ### Chaining

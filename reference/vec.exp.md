@@ -45,7 +45,7 @@ print(vec.exp([1, true]))
 ```
 
 ```output
-line 1: `vec.exp` expects a list of numbers, but item 1 is bool
+line 1: `vec.exp` expects a list of numbers, but `[1]` is bool
 ```
 
 ### Chaining

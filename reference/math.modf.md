@@ -52,7 +52,7 @@ print(math.modf("3.75"))
 ```
 
 ```output
-line 1: `math.modf` expects a number as argument 1, got str
+line 1: `math.modf`'s `x` must be num, got str "3.75"
 ```
 
 ### Chaining

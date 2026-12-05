@@ -50,7 +50,7 @@ print(stats.zscore([1, "x"]))
 ```
 
 ```output
-line 1: `stats.zscore` expects a list of numbers, but item 1 is str
+line 1: `stats.zscore` expects a list of numbers, but `[1]` is str
 ```
 
 ### Chaining

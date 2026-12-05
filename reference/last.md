@@ -51,7 +51,7 @@ print(last("abc"))
 ```
 
 ```output
-line 1: `last` expects a list as argument 1, got str
+line 1: `last`'s `xs` must be list, got str "abc"
 ```
 
 ### Chaining

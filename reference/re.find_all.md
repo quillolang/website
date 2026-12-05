@@ -76,7 +76,7 @@ print(re.find_all(null, "\\w+"))
 ```
 
 ```output
-line 1: `re.find_all` expects a str as argument 1, got null
+line 1: `re.find_all`'s `text` must be str, got null
 ```
 
 ```quillo error
@@ -84,7 +84,7 @@ print(re.find_all("abc", "\\p{L}"))
 ```
 
 ```output
-line 1: `re.find_all`: Unicode classes (\p{...}) are not supported
+line 1: `re.find_all`: the pattern "\p{L}", at character 1: Unicode classes (\p{...}) are not supported
 ```
 
 ### Chaining

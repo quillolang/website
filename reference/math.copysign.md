@@ -48,7 +48,7 @@ print(math.copysign(3, "-"))
 ```
 
 ```output
-line 1: `math.copysign` expects a number as argument 2, got str
+line 1: `math.copysign`'s `y` must be num, got str "-"
 ```
 
 ### Chaining

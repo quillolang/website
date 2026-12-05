@@ -67,7 +67,7 @@ print(filter({ a: 1 }, (x) => true))
 ```
 
 ```output
-line 1: `filter` expects a list as argument 1, got map
+line 1: `filter`'s `xs` must be list, got map { a: 1 }
 ```
 
 ```quillo error
@@ -76,7 +76,7 @@ print(filter([1, "a"], (x) => x > 0))
 
 ```output
 line 1: cannot compare str with int
-  in a function, called at main.qwe:1
+  in the function made at main.qwe:1, called at main.qwe:1
 ```
 
 ### Chaining

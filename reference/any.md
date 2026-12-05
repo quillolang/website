@@ -64,7 +64,7 @@ print(any(5, (x) => true))
 ```
 
 ```output
-line 1: `any` expects a list as argument 1, got int
+line 1: `any`'s `xs` must be list, got int 5
 ```
 
 ```quillo error
@@ -72,7 +72,7 @@ print(any([1, 2], true))
 ```
 
 ```output
-line 1: `any` expects a function as argument 2, got bool
+line 1: `any`'s `f` must be a function, got bool true
 ```
 
 ### Chaining

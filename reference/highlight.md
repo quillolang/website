@@ -81,7 +81,7 @@ print(highlight(42, "js"))
 ```
 
 ```output
-line 1: `highlight` expects a str as argument 1, got int
+line 1: `highlight`'s `code` must be str, got int 42
 ```
 
 ### Chaining

@@ -57,7 +57,7 @@ print(vec.zeros("3"))
 ```
 
 ```output
-line 1: `vec.zeros` expects an int as argument 1, got str
+line 1: `vec.zeros`'s `n` must be int, got str "3"
 ```
 
 ### Chaining

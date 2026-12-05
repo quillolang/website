@@ -51,7 +51,7 @@ print(math.radians("90"))
 ```
 
 ```output
-line 1: `math.radians` expects a number as argument 1, got str
+line 1: `math.radians`'s `x` must be num, got str "90"
 ```
 
 ```quillo error
@@ -59,7 +59,7 @@ print(math.radians(dec("90")))
 ```
 
 ```output
-line 1: `math.radians` expects a number as argument 1, got dec (this works on floats: convert a dec with float(x))
+line 1: `math.radians`'s `x` must be num, got dec 90m (this works on floats: convert a dec with float(x))
 ```
 
 ### Chaining

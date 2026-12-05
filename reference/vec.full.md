@@ -24,12 +24,12 @@ print(vec.full(2, [1]))
 ### Edge cases
 
 - `n` of 0 is the empty list, whatever the value.
-- A value left out is `null`, so `vec.full(2)` is `[null, null]`.
+- Both arguments are needed: `vec.full(2)` stops, as `quillo check` says *(since 0.8.24: it gave `[null, null]`)*; `vec.full(2, null)` is `[null, null]`.
 - A list value gives a list of lists, a matrix of one number when the value is a row.
 - At most ten million items.
 
 ```quillo
-print(vec.full(0, "x"), vec.full(2))
+print(vec.full(0, "x"), vec.full(2, null))
 print(vec.full(2, vec.full(3, 0)))
 ```
 

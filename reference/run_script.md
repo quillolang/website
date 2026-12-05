@@ -168,8 +168,8 @@ print(run_script("nope") ?? false)
 ```
 
 ```output
-true line 1: expected an expression, found end of input
-err("line 1: unknown name `nope`") err("line 1: `len` expects a str, list or map, got int") err("line 1: division by zero")
+true line 1: line 1 ends with `+`, and nothing follows it
+err("line 1: unknown name `nope`") err("line 1: `len` expects a str, list or map, got int") err("line 1: division by zero: `1 / 0`: an int `/` by 0 is an error, so test `d != 0` first")
 true
 false
 ```
@@ -179,7 +179,7 @@ print(run_script("1", 2))
 ```
 
 ```output
-line 1: `run_script` expects a map as argument 2, got int
+line 1: `run_script`'s `vars` must be map, got int 2
 ```
 
 ```quillo error

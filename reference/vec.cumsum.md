@@ -59,7 +59,7 @@ print(vec.cumsum([9223372036854775807, 1]))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `vec.cumsum` gives an int past what an int holds; use floats
 ```
 
 ### Chaining

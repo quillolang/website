@@ -21,7 +21,7 @@ print(if is_err(n) { `failed: ${n.error}` } else { `ok: ${n}` })
 ```output
 true true
 false false false false
-failed: not an int: "x"
+failed: `int`: "x" is not an int
 ```
 
 ### Edge cases
@@ -68,7 +68,7 @@ print(err("x") | is_err)
 ```
 
 ```output
-[err("not an int: \"x\"")]
+[err("`int`: \"x\" is not an int")]
 [7, 9] true
 true
 ```

@@ -55,7 +55,7 @@ print(vec.argsort(["b", "a"]))
 ```
 
 ```output
-line 1: `vec.argsort` expects a list of numbers, but item 0 is str
+line 1: `vec.argsort` expects a list of numbers, but `[0]` is str
 ```
 
 ### Chaining

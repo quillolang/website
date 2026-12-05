@@ -64,7 +64,7 @@ print(floor("x"))
 ```
 
 ```output
-line 1: `floor` expects a number as argument 1, got str
+line 1: `floor`'s `x` must be num, got str "x"
 ```
 
 ### Chaining

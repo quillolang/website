@@ -58,8 +58,8 @@ print(image.convert("main.qwe", "out.jpg"))
 ```
 
 ```output
-err("image: No such file or directory (os error 2)")
-err("image: not a JPEG, PNG, WebP or GIF image")
+err("image.convert: the source, nothing.jpg: no such file")
+err("image.convert: the source, main.qwe is not a JPEG, PNG, WebP or GIF image")
 ```
 
 ### Edge cases
@@ -98,8 +98,8 @@ delete_file("tiny.gif")
 
 ```output
 { width: 1, height: 1, format: "gif", alpha: true }
-err("image: Format error decoding Gif: no color table available for current frame")
-err("image: No such file or directory (os error 2)")
+err("image.convert: the source, tiny.gif: the GIF is damaged, or of a kind this does not read")
+err("image.info: out/tiny.png: no such file")
 ```
 
 ```quillo
@@ -108,8 +108,8 @@ print(image.convert("photo.png", ".env", { format: "png" }))
 ```
 
 ```output
-err("image: will not write main.qwe: it is one of the program's own files")
-err("image: will not write .env: it is the program's settings (.env)")
+err("image.convert: will not write main.qwe: it is one of the program's own files")
+err("image.convert: will not write .env: it is the program's settings (.env)")
 ```
 
 ### Errors
@@ -127,7 +127,7 @@ print(is_err(r), r.error)
 ```
 
 ```output
-true image: No such file or directory (os error 2)
+true image.convert: the source, nothing.jpg: no such file
 ```
 
 ```quillo error

@@ -54,7 +54,7 @@ print(cursor_index(5, 1))
 ```
 
 ```output
-line 1: `cursor_index` expects a str as argument 1
+line 1: `cursor_index`'s `s` must be str, got int 5
 ```
 
 ### Chaining

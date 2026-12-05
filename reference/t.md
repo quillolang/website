@@ -138,7 +138,7 @@ print(t("a", "Ada"))
 ```
 
 ```output
-line 2: `t` expects its values as a map, got str
+line 2: `t`'s `vars` must be map, got str "Ada"
 ```
 
 ### Chaining

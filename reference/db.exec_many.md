@@ -55,7 +55,7 @@ print(db.one("select count(*) as n from t").n)
 ```output
 { changes: 0 }
 err("db: row 2 has 2 values, the first has 1")
-err("db: UNIQUE constraint failed: t.n")
+err("db: row 3 of 3: UNIQUE constraint failed: t.n (the value 1 is there already); nothing was inserted")
 0
 ```
 

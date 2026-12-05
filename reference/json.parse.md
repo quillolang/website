@@ -66,7 +66,7 @@ print(json.parse(`{"b": 1, "1": 2}`) | keys, json.parse(repeat("[", 129) + repea
 12.5 12.50
 9223372036854775807 9223372036854776000 err("invalid JSON: number out of range at line 1 column 5")
 { a: 2 } ["b", "a"]
-[1] err("invalid JSON: trailing characters at line 1 column 3")
+[1] err("invalid JSON: more text after the value, at line 1, column 3")
 ["b", "1"] err("invalid JSON: it nests more than 128 deep")
 ```
 
@@ -84,8 +84,8 @@ print(json.parse("x") ?? {})
 ```
 
 ```output
-true invalid JSON: key must be a string at line 1 column 2
-err("invalid JSON: trailing comma at line 1 column 4") err("invalid JSON: EOF while parsing a value at line 1 column 0") err("invalid JSON: key must be a string at line 1 column 2")
+true invalid JSON: a key is written in double quotes, at line 1, column 2: {"bad": …}
+err("invalid JSON: a comma before `]` is not JSON, at line 1, column 4") err("invalid JSON: the text is empty") err("invalid JSON: a key is written in double quotes, at line 1, column 2: {\"a\": …}")
 {}
 ```
 
@@ -94,7 +94,7 @@ print(json.parse(null))
 ```
 
 ```output
-line 1: `json.parse` expects a str as argument 1, got null
+line 1: `json.parse`'s `s` must be str, got null
 ```
 
 ### Chaining
@@ -110,7 +110,7 @@ print(total("[1, 2, 3]"), total("nope"))
 
 ```output
 1
-6 err("invalid JSON: expected ident at line 1 column 2")
+6 err("invalid JSON: `nope` is not a value: text is written in double quotes, at line 1, column 1")
 ```
 
 ### See also

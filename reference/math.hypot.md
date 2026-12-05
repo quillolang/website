@@ -57,7 +57,7 @@ print(math.hypot([3, 4]))
 ```
 
 ```output
-line 1: `math.hypot` expects a number as argument 1, got list
+line 1: `math.hypot`'s `coords` must be num, got list [3, 4]
 ```
 
 ```quillo error
@@ -65,7 +65,7 @@ print(math.hypot(3, null))
 ```
 
 ```output
-line 1: `math.hypot` expects a number as argument 2, got null
+line 1: argument 2 of `math.hypot` must be num, got null
 ```
 
 ### Chaining

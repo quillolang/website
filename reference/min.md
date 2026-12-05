@@ -62,7 +62,7 @@ print(min([1, "a"]))
 ```
 
 ```output
-line 1: `min` cannot compare str with int
+line 1: `min` cannot compare the str "a" at `[1]` with the int 1 at `[0]`
 ```
 
 ```quillo error
@@ -70,7 +70,7 @@ print(min([dec("1"), 1.5]))
 ```
 
 ```output
-line 1: `min` cannot compare float with dec: a dec is exact and a float is not, so convert one with dec(x) or float(x)
+line 1: `min` cannot compare the float 1.5 at `[1]` with the dec 1m at `[0]`: a dec is exact and a float is not, so convert one with dec(x) or float(x)
 ```
 
 ```quillo error
@@ -78,7 +78,7 @@ print(min([1, float("nan")]))
 ```
 
 ```output
-line 1: `min` cannot compare float with int
+line 1: `min` cannot compare NaN at `[1]` with the int 1 at `[0]`: NaN has no order (it comes from 0.0 / 0.0, or inf - inf): test it first: `x != x` is true only for NaN
 ```
 
 ### Chaining

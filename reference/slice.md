@@ -61,7 +61,7 @@ print(slice("abc", "1"))
 ```
 
 ```output
-line 1: `slice` expects an int as argument 2, got str
+line 1: `slice`'s `start` must be int, got str "1"
 ```
 
 ### Chaining

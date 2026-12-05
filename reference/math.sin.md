@@ -58,7 +58,7 @@ print(math.sin("0"))
 ```
 
 ```output
-line 1: `math.sin` expects a number as argument 1, got str
+line 1: `math.sin`'s `x` must be num, got str "0"
 ```
 
 ### Chaining

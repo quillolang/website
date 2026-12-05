@@ -59,7 +59,7 @@ print(math.cosh(null))
 ```
 
 ```output
-line 1: `math.cosh` expects a number as argument 1, got null
+line 1: `math.cosh`'s `x` must be num, got null
 ```
 
 ### Chaining

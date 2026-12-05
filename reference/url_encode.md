@@ -65,7 +65,7 @@ print(url_encode(err("no page")), url_encode({ q: "x", page: int("two") }))
 
 ```output
 42 1.50 true
-err("no page") err("not an int: \"two\"")
+err("no page") err("`int`: \"two\" is not an int")
 ```
 
 ### Chaining

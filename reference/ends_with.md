@@ -50,7 +50,7 @@ print(ends_with(null, "a"))
 ```
 
 ```output
-line 1: `ends_with` expects a str as argument 1, got null
+line 1: `ends_with`'s `s` must be str, got null
 ```
 
 ### Chaining

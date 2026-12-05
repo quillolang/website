@@ -42,8 +42,8 @@ print(float(null) ?? 0.0, type_of(float(1)))
 
 ```output
 NaN inf -inf
-err("not a number: \"3,5\"") err("not a number: \"1_000\"") err("not a number: \"0x10\"")
-err("not a number: \"\"") err("cannot convert null to float") err("cannot convert bool to float")
+err("`float`: \"3,5\" is not a number") err("`float`: \"1_000\" is not a number") err("`float`: \"0x10\" is not a number")
+err("`float`: \"\" is not a number") err("cannot convert null to float") err("cannot convert bool to float")
 0.0 float
 ```
 
@@ -58,7 +58,7 @@ print(is_err(x), x.error, x ?? 0.0)
 ```
 
 ```output
-true not a number: "x" 0.0
+true `float`: "x" is not a number 0.0
 ```
 
 ### Chaining

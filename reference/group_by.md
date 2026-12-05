@@ -62,7 +62,7 @@ print(group_by(["1", "x"], (s) => int(s)))
 { "1.5": [1.50m, 1.5m] }
 null []
 ["a", "b"]
-err("not an int: \"x\"")
+err("`int`: \"x\" is not an int")
 ```
 
 ### Errors
@@ -76,7 +76,7 @@ print(group_by("ab", (c) => c))
 ```
 
 ```output
-line 1: `group_by` expects a list as argument 1, got str
+line 1: `group_by`'s `xs` must be list, got str "ab"
 ```
 
 ```quillo error
@@ -84,7 +84,7 @@ print(group_by([1, 2]))
 ```
 
 ```output
-line 1: `group_by` expects a function as argument 2, got nothing
+line 1: `group_by`'s `f` must be a function, got nothing
 ```
 
 ### Chaining

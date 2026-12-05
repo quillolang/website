@@ -57,7 +57,7 @@ print(math.cos(null))
 ```
 
 ```output
-line 1: `math.cos` expects a number as argument 1, got null
+line 1: `math.cos`'s `x` must be num, got null
 ```
 
 ### Chaining
@@ -74,7 +74,7 @@ print(0.5 | math.acos | math.degrees)
 ```output
 0.5
 [1.0, 0.5, -1.0]
-60.00000000000001
+59.99999999999999
 ```
 
 ### See also

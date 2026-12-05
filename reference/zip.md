@@ -53,7 +53,7 @@ print(zip([1], "ab"))
 ```
 
 ```output
-line 1: `zip` expects a list as argument 2, got str
+line 1: `zip`'s `b` must be list, got str "ab"
 ```
 
 ### Chaining

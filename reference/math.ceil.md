@@ -49,7 +49,7 @@ print(math.ceil(1e19))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `math.ceil` gives an int past what an int holds; use floats
 ```
 
 ### Errors
@@ -63,7 +63,7 @@ print(math.ceil("3"))
 ```
 
 ```output
-line 1: `math.ceil` expects a number as argument 1, got str
+line 1: `math.ceil`'s `x` must be num, got str "3"
 ```
 
 ```quillo error

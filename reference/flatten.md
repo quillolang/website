@@ -51,7 +51,7 @@ print(flatten("ab"))
 ```
 
 ```output
-line 1: `flatten` expects a list as argument 1, got str
+line 1: `flatten`'s `xs` must be list, got str "ab"
 ```
 
 ### Chaining

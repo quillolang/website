@@ -58,7 +58,7 @@ print(vec.clip([1, "x"], 0, 1))
 ```
 
 ```output
-line 1: `vec.clip` expects a list of numbers, but item 1 is str
+line 1: `vec.clip` expects a list of numbers, but `[1]` is str
 ```
 
 ```quillo error
@@ -66,7 +66,7 @@ print(vec.clip([1], "a", 1))
 ```
 
 ```output
-line 1: `vec.clip` expects a number as argument 2, got str
+line 1: `vec.clip`'s `lo` must be num, got str "a"
 ```
 
 ### Chaining

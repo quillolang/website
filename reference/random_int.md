@@ -56,7 +56,7 @@ print(random_int(1.5, 3))
 ```
 
 ```output
-line 1: `random_int` expects an int as argument 1, got float
+line 1: `random_int`'s `lo` must be int, got float 1.5
 ```
 
 ### Chaining

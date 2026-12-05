@@ -61,7 +61,7 @@ print(math.log10(dec("100")))
 ```
 
 ```output
-line 1: `math.log10` expects a number as argument 1, got dec (this works on floats: convert a dec with float(x))
+line 1: `math.log10`'s `x` must be num, got dec 100m (this works on floats: convert a dec with float(x))
 ```
 
 ### Chaining

@@ -69,7 +69,7 @@ print(vec.column("rows", "a"))
 ```
 
 ```output
-line 1: `vec.column` expects a list as argument 1, got str
+line 1: `vec.column`'s `rows` must be list, got str "rows"
 ```
 
 ### Chaining

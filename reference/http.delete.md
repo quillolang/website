@@ -26,7 +26,7 @@ print(http.delete("not a url"))
 ```
 
 ```output
-err("http: http://127.0.0.1:9/items/1: Connection Failed: Connect error: Connection refused (os error 111)")
+err("http: http://127.0.0.1:9/items/1: connection refused: nothing listens at 127.0.0.1:9")
 err("http: not an http(s) URL: not a url")
 ```
 
@@ -49,7 +49,7 @@ print(http.delete("http://127.0.0.1:9/items/1", {}, { public_only: true }))
 ```
 
 ```output
-err("http: http://127.0.0.1:9/items/1: Connection Failed: Connect error: Connection refused (os error 111)")
+err("http: http://127.0.0.1:9/items/1: connection refused: nothing listens at 127.0.0.1:9")
 err("http: http://127.0.0.1:9/items/1: refused by public_only: 127.0.0.1 is not on the public internet")
 ```
 
@@ -64,7 +64,7 @@ print(is_err(r), r.error)
 ```
 
 ```output
-true http: http://127.0.0.1:9/items/1: Connection Failed: Connect error: Connection refused (os error 111)
+true http: http://127.0.0.1:9/items/1: connection refused: nothing listens at 127.0.0.1:9
 ```
 
 ```quillo error

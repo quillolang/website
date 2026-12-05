@@ -107,6 +107,8 @@ site with accounts each tool works on its caller's data, and a settings page giv
 tokens:
 
 ```quillo
+type Note = { id: int, text: str }
+
 /// The caller's notes whose text contains `word`, newest first.
 fn mcp search_notes(word: str, limit: int = 20) -> list<Note> with db =
     db.query("select id, text from notes where owner = ? and text like ? order by id desc limit ?",

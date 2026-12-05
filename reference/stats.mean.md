@@ -62,7 +62,7 @@ print(stats.mean([1, "2"]))
 ```
 
 ```output
-line 1: `stats.mean` expects a list of numbers, but item 1 is str
+line 1: `stats.mean` expects a list of numbers, but `[1]` is str
 ```
 
 ```quillo

@@ -19,6 +19,6 @@ print(error(5))
 
 ```output
 not found
-not an int: "x"
+`int`: "x" is not an int
 null
 ```

@@ -45,7 +45,7 @@ print(math.prod([9223372036854775807, 2]))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `math.prod` gives an int past what an int holds; use floats
 ```
 
 ### Errors
@@ -66,7 +66,7 @@ print(math.prod(3))
 ```
 
 ```output
-line 1: `math.prod` expects a list as argument 1, got int
+line 1: `math.prod`'s `xs` must be list, got int 3
 ```
 
 ### Chaining

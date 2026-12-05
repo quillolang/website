@@ -65,7 +65,7 @@ print(find("abc", (c) => c == "b"))
 ```
 
 ```output
-line 1: `find` expects a list as argument 1, got str
+line 1: `find`'s `xs` must be list, got str "abc"
 ```
 
 ```quillo error
@@ -73,7 +73,7 @@ print(find([1, 2], 2))
 ```
 
 ```output
-line 1: `find` expects a function as argument 2, got int
+line 1: `find`'s `f` must be a function, got int 2
 ```
 
 ### Chaining

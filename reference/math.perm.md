@@ -44,7 +44,7 @@ print(math.perm(21))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `math.perm` gives an int past what an int holds; use floats
 ```
 
 ### Errors
@@ -66,7 +66,7 @@ print(math.perm("5"))
 ```
 
 ```output
-line 1: `math.perm` expects an int as argument 1, got str
+line 1: `math.perm`'s `n` must be int, got str "5"
 ```
 
 ### Chaining

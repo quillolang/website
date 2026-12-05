@@ -49,7 +49,7 @@ print(sqrt("4"))
 ```
 
 ```output
-line 1: `sqrt` expects a number as argument 1, got str
+line 1: `sqrt`'s `x` must be num, got str "4"
 ```
 
 ```quillo error
@@ -57,7 +57,7 @@ print(sqrt(4m))
 ```
 
 ```output
-line 1: `sqrt` expects a number as argument 1, got dec (this works on floats: convert a dec with float(x))
+line 1: `sqrt`'s `x` must be num, got dec 4m (this works on floats: convert a dec with float(x))
 ```
 
 ### Chaining

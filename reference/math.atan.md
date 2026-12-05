@@ -52,7 +52,7 @@ print(math.atan("1"))
 ```
 
 ```output
-line 1: `math.atan` expects a number as argument 1, got str
+line 1: `math.atan`'s `x` must be num, got str "1"
 ```
 
 ### Chaining
@@ -63,8 +63,8 @@ print([0, 1, 2] | map(math.atan) | map(math.degrees))
 ```
 
 ```output
-26.56505117707799
-[0.0, 45.0, 63.43494882292201]
+26.565051177077994
+[0.0, 45.0, 63.43494882292202]
 ```
 
 ### See also

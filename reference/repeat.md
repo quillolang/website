@@ -48,7 +48,7 @@ print(repeat("ab", -1))
 ```
 
 ```output
-line 1: `repeat` count is negative or too large
+line 1: `repeat` count is -1: it is 0 or more
 ```
 
 ```quillo error
@@ -56,7 +56,7 @@ print(repeat("ab", 100000000))
 ```
 
 ```output
-line 1: `repeat` count is negative or too large
+line 1: `repeat`: "ab" 100000000 times is 200,000,000 bytes, more than 100,000,000
 ```
 
 ### Chaining

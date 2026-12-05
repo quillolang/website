@@ -42,7 +42,7 @@ print(remove(null, "a"), remove(m, int("q")))
 ```output
 { "5": "five", a: 1 } { a: 1 }
 ["b"] [1, 2]
-{} err("not an int: \"q\"")
+{} err("`int`: \"q\" is not an int")
 ```
 
 ### Errors
@@ -55,7 +55,7 @@ print(remove("abc", "a"))
 ```
 
 ```output
-line 1: `remove` expects a map as argument 1, got str
+line 1: `remove`'s `x` must be map, got str "abc"
 ```
 
 ### Chaining

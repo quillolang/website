@@ -56,7 +56,7 @@ print(vec.dot([9223372036854775807, 1], [2, 1]))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `vec.dot` gives an int past what an int holds; use floats
 ```
 
 ### Chaining

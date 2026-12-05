@@ -27,7 +27,7 @@ print(http.put("not a url", "text"))
 ```
 
 ```output
-err("http: http://127.0.0.1:9/users/1: Connection Failed: Connect error: Connection refused (os error 111)")
+err("http: http://127.0.0.1:9/users/1: connection refused: nothing listens at 127.0.0.1:9")
 err("http: not an http(s) URL: not a url")
 ```
 
@@ -50,8 +50,8 @@ print(http.put("http://127.0.0.1:9/users/1", "v2", { "if-match": "\"abc\"" }, { 
 ```
 
 ```output
-err("http: http://127.0.0.1:9/users/1: Connection Failed: Connect error: Connection refused (os error 111)")
-err("http: http://127.0.0.1:9/users/1: Connection Failed: Connect error: Connection refused (os error 111)")
+err("http: http://127.0.0.1:9/users/1: connection refused: nothing listens at 127.0.0.1:9")
+err("http: http://127.0.0.1:9/users/1: connection refused: nothing listens at 127.0.0.1:9")
 ```
 
 ### Errors
@@ -65,7 +65,7 @@ print(is_err(r), r.error)
 ```
 
 ```output
-true http: http://127.0.0.1:9/users/1: Connection Failed: Connect error: Connection refused (os error 111)
+true http: http://127.0.0.1:9/users/1: connection refused: nothing listens at 127.0.0.1:9
 ```
 
 ```quillo error

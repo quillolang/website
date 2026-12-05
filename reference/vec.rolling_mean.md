@@ -65,7 +65,7 @@ print(vec.rolling_mean([1, 2]))
 ```
 
 ```output
-line 1: `vec.rolling_mean` expects an int as argument 2, got nothing
+line 1: `vec.rolling_mean`'s `window` must be int, got nothing
 ```
 
 ### Chaining

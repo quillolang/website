@@ -62,7 +62,7 @@ print(math.sqrt(dec("4")))
 ```
 
 ```output
-line 1: `math.sqrt` expects a number as argument 1, got dec (this works on floats: convert a dec with float(x))
+line 1: `math.sqrt`'s `x` must be num, got dec 4m (this works on floats: convert a dec with float(x))
 ```
 
 ```quillo

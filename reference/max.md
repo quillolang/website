@@ -62,7 +62,7 @@ print(max([null, 1]))
 ```
 
 ```output
-line 1: `max` cannot compare int with null
+line 1: `max` cannot compare the int 1 at `[1]` with null at `[0]`: null has no order among other values; leave it out first, `filter(xs, (x) => x != null)`
 ```
 
 ```quillo error
@@ -70,7 +70,7 @@ print(max([true, false]))
 ```
 
 ```output
-line 1: `max` cannot compare bool with bool
+line 1: `max` cannot compare the bool false at `[1]` with the bool true at `[0]`
 ```
 
 ```quillo error
@@ -78,7 +78,7 @@ print(max([dec("1"), 1.5]))
 ```
 
 ```output
-line 1: `max` cannot compare float with dec: a dec is exact and a float is not, so convert one with dec(x) or float(x)
+line 1: `max` cannot compare the float 1.5 at `[1]` with the dec 1m at `[0]`: a dec is exact and a float is not, so convert one with dec(x) or float(x)
 ```
 
 ### Chaining

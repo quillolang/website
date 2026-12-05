@@ -72,7 +72,7 @@ route GET /old-page = redirect("/new-page", 301)
   own paths with [local_path](/docs/reference/local_path/).
 
 ```quillo
-print(redirect("next").headers, redirect("").headers)
+print(redirect("next").headers)
 print(redirect(`/login?next=${url_encode("/orders?page=2")}`).headers)
 print(redirect("/x") == redirect("/x"))
 print(redirect("/a b/é").headers, redirect("https://bücher.de/").headers)
@@ -81,7 +81,7 @@ print(redirect("/.//evil.example").headers, redirect("/%2e//evil.example").heade
 ```
 
 ```output
-{ location: "next" } { location: "" }
+{ location: "next" }
 { location: "/login?next=%2Forders%3Fpage%3D2" }
 false
 { location: "/a%20b/%C3%A9" } { location: "https://xn--bcher-kva.de/" }
@@ -93,10 +93,18 @@ false
 
 A status other than 301, 302, 303, 307 and 308 is a runtime error, as is a URL with a
 line break, a tab or another control character (text from a request cannot add headers
-of its own), a `javascript:`, `vbscript:` or `data:` URL, or a URL that is not a
-string. None of these is an error value; the refusal names the scheme it was given. A
+of its own), a `javascript:`, `vbscript:` or `data:` URL, an empty URL *(since
+0.8.24: it was sent as an empty `location`)*, or a URL that is not a string. None of these is an error value; the refusal names the scheme it was given. A
 host IDNA cannot write (`https://ü%.com/`) gives an error value, which a route answers
 with a 500.
+
+```quillo error
+print(redirect(""))
+```
+
+```output
+line 1: `redirect` is given an empty URL: give a path such as "/"
+```
 
 ```quillo error
 print(redirect("/", 200))

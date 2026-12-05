@@ -58,7 +58,7 @@ print(crypto.hmac("key"))
 ```
 
 ```output
-line 1: `crypto.hmac` expects a str as argument 2, got nothing
+line 1: `crypto.hmac`'s `text` must be str, got nothing
 ```
 
 ```quillo error
@@ -66,7 +66,7 @@ print(crypto.hmac(123, "message"))
 ```
 
 ```output
-line 1: `crypto.hmac` expects a str as argument 1, got int
+line 1: `crypto.hmac`'s `key` must be str, got int 123
 ```
 
 ### Chaining

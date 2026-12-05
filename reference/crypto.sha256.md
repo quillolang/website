@@ -53,7 +53,7 @@ print(crypto.sha256(42))
 ```
 
 ```output
-line 1: `crypto.sha256` expects a str as argument 1, got int
+line 1: `crypto.sha256`'s `text` must be str, got int 42
 ```
 
 ```quillo error
@@ -61,7 +61,7 @@ print(crypto.sha256(null))
 ```
 
 ```output
-line 1: `crypto.sha256` expects a str as argument 1, got null
+line 1: `crypto.sha256`'s `text` must be str, got null
 ```
 
 ### Chaining

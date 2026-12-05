@@ -71,7 +71,7 @@ print(re.test("abc", "(?<=a)b"))
 ```
 
 ```output
-line 1: `re.test`: lookahead and lookbehind ((?= (?! (?<= (?<!) are not supported
+line 1: `re.test`: the pattern "(?<=a)b", at character 1: lookahead and lookbehind ((?= (?! (?<= (?<!) are not supported
 ```
 
 ```quillo error
@@ -79,7 +79,7 @@ print(re.test("abab", "(ab)\\1"))
 ```
 
 ```output
-line 1: `re.test`: backreferences (\1, \k<name>) are not supported
+line 1: `re.test`: the pattern "(ab)\1", at character 5: backreferences (\1, \k<name>) are not supported
 ```
 
 ```quillo error

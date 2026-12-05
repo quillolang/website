@@ -56,8 +56,8 @@ delete_file("photo.png")
 ```
 
 ```output
-err("image: No such file or directory (os error 2)")
-err("image: not a JPEG, PNG, WebP or GIF image")
+err("image.info: nothing.png: no such file")
+err("image.info: main.qwe is not a JPEG, PNG, WebP or GIF image")
 gif
 ```
 
@@ -74,7 +74,7 @@ print(image.info("nothing.png") ?? { width: 0, height: 0 })
 ```
 
 ```output
-true image: No such file or directory (os error 2)
+true image.info: nothing.png: no such file
 { width: 0, height: 0 }
 ```
 

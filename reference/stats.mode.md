@@ -64,7 +64,7 @@ print(stats.mode(5))
 ```
 
 ```output
-line 1: `stats.mode` expects a list as argument 1, got int
+line 1: `stats.mode`'s `data` must be list, got int 5
 ```
 
 ### Chaining

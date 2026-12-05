@@ -60,7 +60,7 @@ print(crypto.equal("a", 1))
 ```
 
 ```output
-line 1: `crypto.equal` expects a str as argument 2, got int
+line 1: `crypto.equal`'s `b` must be str, got int 1
 ```
 
 ### Chaining

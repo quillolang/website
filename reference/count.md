@@ -62,7 +62,7 @@ print(count("abc"))
 ```
 
 ```output
-line 1: `count` expects a list as argument 1, got str
+line 1: `count`'s `xs` must be list, got str "abc"
 ```
 
 ```quillo error
@@ -70,7 +70,7 @@ print(count([1, 2], 5))
 ```
 
 ```output
-line 1: `count` expects a function as argument 2, got int
+line 1: `count`'s `f` must be a function, got int 5
 ```
 
 ### Chaining

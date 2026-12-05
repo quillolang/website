@@ -64,7 +64,7 @@ print(math.dist([1, "2"], [1, 2]))
 ```
 
 ```output
-line 1: `math.dist` expects a list of numbers, but item 1 is str
+line 1: `math.dist` expects a list of numbers, but `[1]` is str
 ```
 
 ```quillo error
@@ -72,7 +72,7 @@ print(math.dist(1, 2))
 ```
 
 ```output
-line 1: `math.dist` expects a list as argument 1, got int
+line 1: `math.dist`'s `p` must be list, got int 1
 ```
 
 ### Chaining

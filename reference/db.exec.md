@@ -93,7 +93,7 @@ err("db: the SQL has more than one statement: a query, or db.exec given values, 
 { changes: 1, last_id: 3 }
 ["x", "two", "three"]
 err("db: the query has 1 parameter, got 2")
-err("db: no value for :a")
+err("db: no value for `:a`: the map has `b`")
 { changes: 1, last_id: 4 }
 { changes: 1, last_id: 5 } { a: "[1,2]" }
 err("db: the SQL has no statement in it (it is empty, or only comments)")
@@ -120,7 +120,7 @@ print(db.exec("insert into users values (?)", null))
 ```
 
 ```output
-true db: UNIQUE constraint failed: users.email unique
+true db: UNIQUE constraint failed: users.email (the value "a@x.io" is there already) unique
 failed
 err("db: NOT NULL constraint failed: users.email")
 ```

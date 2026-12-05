@@ -68,7 +68,7 @@ print(sum([1, null, 2]))
 ```
 
 ```output
-line 1: cannot add int and null
+line 1: cannot add int and null: a missing map key, a field of null and `xs[i]` past the end are null; give a default with `x ?? 0`
 ```
 
 ```quillo error
@@ -84,7 +84,7 @@ print(sum([9223372036854775807, 1]))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow in `sum` at `[1]`: the total is past the largest int; use `float(...)` or `dec(...)` items
 ```
 
 ### Chaining

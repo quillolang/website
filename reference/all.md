@@ -64,7 +64,7 @@ print(all("abc", (c) => c != " "))
 ```
 
 ```output
-line 1: `all` expects a list as argument 1, got str
+line 1: `all`'s `xs` must be list, got str "abc"
 ```
 
 ```quillo error
@@ -72,7 +72,7 @@ print(all([1, 2], "x"))
 ```
 
 ```output
-line 1: `all` expects a function as argument 2, got str
+line 1: `all`'s `f` must be a function, got str "x"
 ```
 
 ### Chaining

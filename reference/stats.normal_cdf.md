@@ -64,7 +64,7 @@ print(stats.normal_cdf())
 ```
 
 ```output
-line 1: `stats.normal_cdf` expects a number as argument 1, got nothing
+line 1: `stats.normal_cdf`'s `x` must be num, got nothing
 ```
 
 ### Chaining

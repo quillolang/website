@@ -48,7 +48,7 @@ print(vec.cumprod([9223372036854775807, 2]))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `vec.cumprod` gives an int past what an int holds; use floats
 ```
 
 ```quillo error

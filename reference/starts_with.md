@@ -47,7 +47,7 @@ print(starts_with("abc", 1))
 ```
 
 ```output
-line 1: `starts_with` expects a str as argument 2, got int
+line 1: `starts_with`'s `prefix` must be str, got int 1
 ```
 
 ### Chaining

@@ -85,7 +85,7 @@ print(crypto.hash_password(123))
 ```
 
 ```output
-line 1: `crypto.hash_password` expects a str as argument 1, got int
+line 1: `crypto.hash_password`'s `pw` must be str, got int 123
 ```
 
 ### Chaining

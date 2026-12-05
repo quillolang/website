@@ -57,7 +57,7 @@ print(vec.round([1.5], "2"))
 ```
 
 ```output
-line 1: `vec.round` expects an int as argument 2, got str
+line 1: `vec.round`'s `digits` must be int, got str "2"
 ```
 
 ### Chaining

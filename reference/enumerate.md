@@ -55,7 +55,7 @@ print(enumerate("ab"))
 ```
 
 ```output
-line 1: `enumerate` expects a list as argument 1, got str
+line 1: `enumerate`'s `xs` must be list, got str "ab"
 ```
 
 ### Chaining

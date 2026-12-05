@@ -49,7 +49,7 @@ print(math.factorial(21))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `math.factorial(21)` is past the largest int: 20 is the largest that fits
 ```
 
 ### Errors
@@ -71,7 +71,7 @@ print(math.factorial(5.5))
 ```
 
 ```output
-line 1: `math.factorial` expects an int as argument 1, got float
+line 1: `math.factorial`'s `n` must be int, got float 5.5
 ```
 
 ### Chaining

@@ -53,7 +53,7 @@ print(vec.rolling_sum([1, "a"], 1))
 ```
 
 ```output
-line 1: `vec.rolling_sum` expects a list of numbers, but item 1 is str
+line 1: `vec.rolling_sum` expects a list of numbers, but `[1]` is str
 ```
 
 ```quillo error
@@ -61,7 +61,7 @@ print(vec.rolling_sum([1, 2], 1.5))
 ```
 
 ```output
-line 1: `vec.rolling_sum` expects an int as argument 2, got float
+line 1: `vec.rolling_sum`'s `window` must be int, got float 1.5
 ```
 
 ### Chaining

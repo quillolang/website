@@ -56,7 +56,7 @@ print(push("a", "b"))
 ```
 
 ```output
-line 1: `push` expects a list as argument 1, got str
+line 1: `push`'s `xs` must be list, got str "a"
 ```
 
 ### Chaining

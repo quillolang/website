@@ -52,7 +52,7 @@ print(math.floor(1e19))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `math.floor` gives an int past what an int holds; use floats
 ```
 
 ### Errors
@@ -74,7 +74,7 @@ print(math.floor(dec("3.7")))
 ```
 
 ```output
-line 1: `math.floor` expects a number as argument 1, got dec (this works on floats: convert a dec with float(x))
+line 1: `math.floor`'s `x` must be num, got dec 3.7m (this works on floats: convert a dec with float(x))
 ```
 
 ### Chaining

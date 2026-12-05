@@ -56,7 +56,7 @@ print(replace("abc", "a"))
 ```
 
 ```output
-line 1: `replace` expects a str as argument 3, got nothing
+line 1: `replace`'s `to` must be str, got nothing
 ```
 
 ### Chaining

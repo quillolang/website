@@ -45,8 +45,8 @@ print(int(null) ?? 0)
 ```
 
 ```output
-err("not an int: \"3.0\"") 3
-err("not an int: \"1e3\"") err("not an int: \"\"") false 5
+err("`int`: \"3.0\" is written as a float: `int(float(s))` reads it") 3
+err("`int`: \"1e3\" is written as a float: `int(float(s))` reads it") err("`int`: \"\" is not an int") false 5
 err("1000000000000000000000000000000 is too large for an int") err("-1000000000000000000000000000000 is too large for an int") err("cannot convert float to int")
 err("cannot convert null to int")
 0
@@ -63,7 +63,7 @@ print(is_err(n), n.error)
 ```
 
 ```output
-true not an int: "x"
+true `int`: "x" is not an int
 ```
 
 ```quillo noexec

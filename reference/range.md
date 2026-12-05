@@ -76,7 +76,7 @@ print(range(1.5))
 ```
 
 ```output
-line 1: `range` expects an int as argument 1, got float
+line 1: `range`'s `a` must be int, got float 1.5
 ```
 
 ```quillo error
@@ -84,7 +84,7 @@ print(range(10000001))
 ```
 
 ```output
-line 1: range is too large
+line 1: range is too large: `range(10000001)` would hold 10,000,001 ints, and a range holds at most 10,000,000; `for i in a..b` loops without making the list
 ```
 
 ```quillo error

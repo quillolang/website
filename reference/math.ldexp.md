@@ -61,7 +61,7 @@ print(math.ldexp(1, 0.5))
 ```
 
 ```output
-line 1: `math.ldexp` expects an int as argument 2, got float
+line 1: `math.ldexp`'s `e` must be int, got float 0.5
 ```
 
 ### Chaining

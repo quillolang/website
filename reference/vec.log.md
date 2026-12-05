@@ -45,7 +45,7 @@ print(vec.log([1, "e"]))
 ```
 
 ```output
-line 1: `vec.log` expects a list of numbers, but item 1 is str
+line 1: `vec.log` expects a list of numbers, but `[1]` is str
 ```
 
 ### Chaining

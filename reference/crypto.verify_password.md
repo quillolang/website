@@ -79,7 +79,7 @@ print(crypto.verify_password(null, "x"))
 ```
 
 ```output
-line 1: `crypto.verify_password` expects a str as argument 1, got null
+line 1: `crypto.verify_password`'s `pw` must be str, got null
 ```
 
 ```quillo

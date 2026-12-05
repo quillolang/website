@@ -70,7 +70,7 @@ print(sort([1, "a"]))
 ```
 
 ```output
-line 1: `sort` cannot compare str with int
+line 1: `sort` cannot compare the str "a" at `[1]` with the int 1 at `[0]`
 ```
 
 Lists compare item by item:
@@ -88,7 +88,7 @@ print(sort([dec("1"), 1.5]))
 ```
 
 ```output
-line 1: `sort` cannot compare float with dec: a dec is exact and a float is not, so convert one with dec(x) or float(x)
+line 1: `sort` cannot compare the float 1.5 at `[1]` with the dec 1m at `[0]`: a dec is exact and a float is not, so convert one with dec(x) or float(x)
 ```
 
 ### Chaining

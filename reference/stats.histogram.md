@@ -76,7 +76,7 @@ print(stats.histogram([1, "2"], 2))
 ```
 
 ```output
-line 1: `stats.histogram` expects a list of numbers, but item 1 is str
+line 1: `stats.histogram` expects a list of numbers, but `[1]` is str
 ```
 
 ### Chaining

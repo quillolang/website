@@ -80,18 +80,18 @@ component Share(link: str) {
   `on...` handlers and `javascript:` URLs are not set.
 - A component that calls `js` in its own code (not only in handlers) loads its bundle
   as soon as the page is idle, since it runs by itself.
-- On the server, rendering a component or in a plain program, `js` gives `null`,
-  whatever the name, so a `??` default reads naturally there.
+- While the server renders a component, `js` gives `null`, whatever the name, so a
+  `??` default reads naturally there. Anywhere else on the server (the top level, a
+  route, a `server fn`, a job) it is an error, in `quillo check` and as the program
+  runs, since that code never reaches a browser *(since 0.8.24: it gave `null`)*.
 - `quillo check` wants the name: `js()` is `` missing argument `name` in call to `js`: js(name, args) ``.
 
-```quillo
-print(js("window.innerWidth"), js("Chart.register", 1))
-print(js("localStorage.getItem", "theme") ?? "light")
+```quillo error
+print(js("window.innerWidth"))
 ```
 
 ```output
-null null
-light
+line 1: `js` calls the browser's JavaScript, and the top level runs on the server: call it in a component's event handler or @mount
 ```
 
 ### Errors

@@ -15,7 +15,7 @@ print(math.tan(math.radians(45)), math.tan(-math.pi / 4))
 ```
 
 ```output
-0.0 0.9999999999999999 1.5574077246549023
+0.0 0.9999999999999999 1.557407724654902
 0.9999999999999999 -0.9999999999999999
 ```
 
@@ -62,7 +62,7 @@ print(math.tan(dec("1")))
 ```
 
 ```output
-line 1: `math.tan` expects a number as argument 1, got dec (this works on floats: convert a dec with float(x))
+line 1: `math.tan`'s `x` must be num, got dec 1m (this works on floats: convert a dec with float(x))
 ```
 
 ### Chaining
@@ -75,7 +75,7 @@ print(30 | math.radians | math.tan | math.atan | math.degrees)
 ```
 
 ```output
-0.5773502691896257
+0.5773502691896256
 29.999999999999996
 ```
 

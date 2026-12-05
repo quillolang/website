@@ -57,7 +57,7 @@ print(ceil(null))
 ```
 
 ```output
-line 1: `ceil` expects a number as argument 1, got null
+line 1: `ceil`'s `x` must be num, got null
 ```
 
 ### Chaining

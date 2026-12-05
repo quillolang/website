@@ -44,7 +44,7 @@ print(math.lcm(range(1, 50)))
 ```
 
 ```output
-line 1: integer overflow
+line 1: integer overflow: `math.lcm` gives an int past what an int holds; use floats
 ```
 
 ### Errors
@@ -57,7 +57,7 @@ print(math.lcm(4, "6"))
 ```
 
 ```output
-line 1: `math.lcm` expects an int as argument 2, got str
+line 1: argument 2 of `math.lcm` must be int, got str "6"
 ```
 
 ### Chaining

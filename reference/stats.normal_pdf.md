@@ -62,7 +62,7 @@ print(stats.normal_pdf("0"))
 ```
 
 ```output
-line 1: `stats.normal_pdf` expects a number as argument 1, got str
+line 1: `stats.normal_pdf`'s `x` must be num, got str "0"
 ```
 
 ### Chaining
