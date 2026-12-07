@@ -28,7 +28,14 @@ total: 3 2.5 true null
 - No arguments print an empty line, and so does the empty string.
 - A whole float keeps its `.0`; a large float is written in full, never in exponent
   form (see [str](/docs/reference/str/)).
-- A newline in a string is printed as a newline: the line becomes two.
+- A newline in a string is printed as a newline: the line becomes two, in a script and
+  at a program's top level as it loads.
+- In a program that serves, each `print` is one line *(since 0.8.26)*: a line break is
+  written `\n`, a carriage return `\r`, and a terminal's controls (ESC, the C1 codes) as
+  `\x1b` and the like; a tab and letters past ASCII as they are. stdout and the log are one
+  journal under systemd or Docker, so a visitor's value printed whole could write a
+  line that reads as the log's own. Under `--log json`, a printed line that is a JSON
+  object is written as `{"print": "..."}`.
 - An error value is printed as `err("...")`, not as its payload.
 - The result is `null`, so `print(print("x"))` prints `x` and then `null`.
 

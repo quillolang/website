@@ -83,6 +83,11 @@ null
   percent-encode them.
 - A name is letters, digits and ``-_.!#$%&'*+^`|~``; a value that is not a string is
   written as text (`42`), and a missing or null value as the empty string.
+- A name that begins with `quillo_` is Quillo's own and an error *(since 0.8.26)*: after
+  `__Host-` or `__Secure-` or a mounted program's `name.` too, in any case
+  (`quillo_session`, `__Host-QUILLO_session`, `shop.quillo_tag`). The session is
+  `set_session` and `end_session`'s. `quillo`, `myquillo_pref` and `pref_quillo_x` are
+  the program's to set. `quillo check` says so of a name written out.
 - Under `--base` (`quillo run main.qwe --base /shop`) or in a mounted program, the
   default `path` is that prefix.
 - Keep secrets out: the browser, and anything on the machine, can read a cookie. For
@@ -104,7 +109,7 @@ null null
 A bad cookie name, a `max_age` that is not seconds or a duration, a `path` not starting
 with `/` or holding a space, a `domain` that is not a host name, a `same_site` other
 than `"Lax"`, `"Strict"` or `"None"`, an option it does not take, a prefixed cookie
-that breaks its prefix's rules, a cookie of more than 3,900 bytes, and options that are
+that breaks its prefix's rules, a name Quillo keeps (`quillo_`), a cookie of more than 3,900 bytes, and options that are
 not a map are runtime errors, not error values.
 
 ```quillo error
@@ -137,6 +142,14 @@ set_cookie("__Host-cart", "7", { domain: "example.com" })
 
 ```output
 line 1: `set_cookie`: a `__Host-` cookie has no domain, as browsers take it only from the host that sets it; leave `domain` out
+```
+
+```quillo error
+set_cookie("quillo_session", "x")
+```
+
+```output
+line 1: `set_cookie` cannot write the cookie `quillo_session`: names that begin with `quillo_` are Quillo's own; the session is `set_session` and `end_session`'s, and a cookie of the program's takes another name
 ```
 
 ### Chaining

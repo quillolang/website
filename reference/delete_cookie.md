@@ -53,6 +53,9 @@ null
   proxy `--trust-proxy` names says `X-Forwarded-Proto: https`, or under `quillo fcgi` the
   web server's `HTTPS` is on *(since 0.8.7: anyone's `X-Forwarded-Proto` decided it)*.
   So a cookie set with `secure: false` can be removed over plain HTTP.
+- A name that begins with `quillo_` (after `__Host-`, `__Secure-` or a mounted program's
+  `name.` too, in any case) is Quillo's own and an error *(since 0.8.26)*: the session
+  ends with `end_session`.
 
 ```quillo
 print(delete_cookie("theme", { path: "/", domain: "example.com" }))
@@ -66,7 +69,7 @@ null
 
 ### Errors
 
-A bad cookie name, no name, a `path` not starting with `/`, a `domain` that is not a
+A bad cookie name, a name Quillo keeps (`quillo_`), no name, a `path` not starting with `/`, a `domain` that is not a
 host name, an option it does not take (a `max_age` other than 0 too), and options that
 are not a map are runtime errors, not error values.
 
@@ -92,6 +95,14 @@ delete_cookie("theme", { max_age: 5 })
 
 ```output
 line 1: `delete_cookie` has no option `max_age` but 0: a deleted cookie's age is 0
+```
+
+```quillo error
+delete_cookie("__Host-quillo_session")
+```
+
+```output
+line 1: `delete_cookie` cannot write the cookie `__Host-quillo_session`: names that begin with `quillo_` are Quillo's own; the session is `set_session` and `end_session`'s, and a cookie of the program's takes another name
 ```
 
 ### Chaining
