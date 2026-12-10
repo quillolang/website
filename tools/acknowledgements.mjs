@@ -31,7 +31,9 @@ const byName = new Map(meta.packages.map((p) => [p.name, p]));
 const out = [];
 for (const d of root.dependencies) {
   const p = byName.get(d.name);
-  if (!p) continue;
+  // A crate with no source is one of Quillo's own, kept in its repository (crates/):
+  // the page thanks other people's work.
+  if (!p || !p.source) continue;
   out.push({
     name: p.name,
     version: p.version,

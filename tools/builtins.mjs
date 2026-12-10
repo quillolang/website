@@ -17,7 +17,9 @@ if (start < 0) { console.error("no BUILTINS table in src/check.rs"); process.exi
 const out = [];
 for (let i = start + 1; i < src.length && !src[i].startsWith("];"); i++) {
   const m = src[i].match(/^\s*\("([a-z_0-9.]+)",\s*"([^"]*)",\s*"([^"]*)"\)/);
-  if (m) out.push({ name: m[1], params: m[2], returns: m[3] });
+  // The compiler's own names (`__table`, `__merge`, ...) are what it writes for a program's
+  // syntax, not functions a program calls: they are left out, so no page lists them.
+  if (m && !m[1].startsWith("__")) out.push({ name: m[1], params: m[2], returns: m[3] });
 }
 const here = dirname(fileURLToPath(import.meta.url));
 writeFileSync(join(here, "../reference/builtins.json"), JSON.stringify(out, null, 1) + "\n");
