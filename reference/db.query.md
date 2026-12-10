@@ -40,8 +40,10 @@ print(db.query("select * from todos where id > ?", 10))
 - A value is what it is on every database: NaN and the infinities are refused, `-0.0`
   is `0.0`, and an error value given as a value is given back as the error it was.
 - SQL with no statement in it (`""`, only comments) is an error value.
-- A list given for one `?` is one value, JSON text, not several: write one `?` per
-  value for `in (?, ?)`.
+- A list given to a `?` (or a `:name`) that is alone in the parentheses of an `in` is
+  its items, on every database *(since 0.8.28)*: `in (?)` with three ids reads as
+  `in (?, ?, ?)`. A list with no item matches no row. Anywhere else a list is one
+  value, JSON text, and so is one given to `in (?, ?)`.
 - `where x = ?` with `null` matches nothing, as in SQL; write `is null`.
 
 ```quillo
@@ -63,7 +65,7 @@ print(db.query("select id from t where a = ?", null), db.query("select id from t
 err("db: the query has 1 parameter, got 2")
 err("db: no value for `:id`: the map is empty")
 [{ id: 2, a: null, flag: false, price: null }]
-[] [{ a: "x" }, { a: null }]
+[{ a: "x" }, { a: null }] [{ a: "x" }, { a: null }]
 [] [{ id: 2 }]
 ```
 
