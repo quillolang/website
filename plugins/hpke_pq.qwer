@@ -1,0 +1,358 @@
+//! Post-quantum HPKE (RFC 9180 with the KEMs of draft-ietf-hpke-pq): messages sealed to a public key that a quantum computer does not open, on X-Wing (X25519 with ML-KEM-768), ML-KEM-768 and 1024, and ML-KEM with P-256 or P-384, in base and PSK modes, several messages on one context, secrets exported.
+//! version: 1.0.0
+//! effects: random
+//!
+//! [dependencies]
+//! hpke = { version = "=0.15.2", default-features = false, features = ["alloc", "x25519", "nistp", "mlkem", "aes", "chacha", "hkdfsha2", "shake"] }
+//! getrandom = "0.4"
+//! hex = "0.4"
+//! base64 = "0.22"
+//! serde_json = { version = "1", features = ["preserve_order"] }
+
+use base64::Engine;
+use hpke::aead::{Aead as AeadTrait, AesGcm128, AesGcm256, ChaCha20Poly1305, ExportOnlyAead};
+use hpke::kdf::{HkdfSha256, HkdfSha384, HkdfSha512, Kdf as KdfTrait, KdfShake128, KdfShake256, KdfTurboShake128, KdfTurboShake256};
+use hpke::kem::{MlKem1024, MlKem1024P384, MlKem768, MlKem768P256, XWing};
+use hpke::rand_core::{TryCryptoRng, TryRng};
+use hpke::{Deserializable, HpkeError, Kem as KemTrait, OpModeR, OpModeS, PskBundle, Serializable};
+use serde_json::{json, Value};
+use std::convert::Infallible;
+
+const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::STANDARD;
+
+/// The operating system's randomness, or fixed bytes first when checking a test vector.
+struct Source(Option<(Vec<u8>, usize)>);
+
+impl TryRng for Source {
+    type Error = Infallible;
+    fn try_next_u32(&mut self) -> Result<u32, Infallible> {
+        let mut b = [0; 4];
+        self.try_fill_bytes(&mut b)?;
+        Ok(u32::from_le_bytes(b))
+    }
+    fn try_next_u64(&mut self) -> Result<u64, Infallible> {
+        let mut b = [0; 8];
+        self.try_fill_bytes(&mut b)?;
+        Ok(u64::from_le_bytes(b))
+    }
+    fn try_fill_bytes(&mut self, out: &mut [u8]) -> Result<(), Infallible> {
+        match &mut self.0 {
+            Some((b, at)) if b.len() >= *at + out.len() => {
+                out.copy_from_slice(&b[*at..*at + out.len()]);
+                *at += out.len();
+            }
+            _ => getrandom::fill(out).expect("the system has no randomness"),
+        }
+        Ok(())
+    }
+}
+
+impl TryCryptoRng for Source {}
+
+struct Suite {
+    kem: u16,
+    kdf: u16,
+    aead: u16,
+}
+
+fn kem_of(s: &str) -> Option<u16> {
+    Some(match s {
+        "xwing" | "mlkem768x25519" | "25722" | "0x647a" => 0x647a,
+        "mlkem768" | "65" | "0x41" | "0x0041" => 0x41,
+        "mlkem1024" | "66" | "0x42" | "0x0042" => 0x42,
+        "mlkem768p256" | "80" | "0x50" | "0x0050" => 0x50,
+        "mlkem1024p384" | "81" | "0x51" | "0x0051" => 0x51,
+        _ => return None,
+    })
+}
+
+fn kdf_of(s: &str) -> Option<u16> {
+    Some(match s {
+        "sha256" | "hkdf-sha256" | "1" => 1,
+        "sha384" | "hkdf-sha384" | "2" => 2,
+        "sha512" | "hkdf-sha512" | "3" => 3,
+        "shake128" | "16" | "0x10" => 0x10,
+        "shake256" | "17" | "0x11" => 0x11,
+        "turboshake128" | "18" | "0x12" => 0x12,
+        "turboshake256" | "19" | "0x13" => 0x13,
+        _ => return None,
+    })
+}
+
+fn aead_of(s: &str) -> Option<u16> {
+    Some(match s {
+        "aes128gcm" | "aes-128-gcm" | "1" => 1,
+        "aes256gcm" | "aes-256-gcm" | "2" => 2,
+        "chacha20poly1305" | "chacha20-poly1305" | "3" => 3,
+        "export" | "export-only" | "65535" => 0xffff,
+        _ => return None,
+    })
+}
+
+/// `"xwing-sha256-chacha20poly1305"`, or { kem, kdf, aead } by those names or the registry's numbers, as `kem_id`, `kdf_id`, `aead_id` too.
+fn suite_of(v: &Value) -> Result<Suite, String> {
+    let text = |k: &[&str]| k.iter().find_map(|n| v.get(*n)).map(|x| x.as_str().map(str::to_string).unwrap_or_else(|| x.to_string())).unwrap_or_default().to_lowercase();
+    let (a, b, c) = match v {
+        Value::String(s) => {
+            let p: Vec<&str> = s.split('-').collect();
+            if p.len() != 3 {
+                return Err(format!("`{}` is not a suite: write kem-kdf-aead, like xwing-sha256-chacha20poly1305", s));
+            }
+            (p[0].to_lowercase(), p[1].to_lowercase(), p[2].to_lowercase())
+        }
+        Value::Object(_) => (text(&["kem", "kem_id"]), text(&["kdf", "kdf_id"]), text(&["aead", "aead_id"])),
+        _ => return Err("a suite is text or a map".into()),
+    };
+    let suite = Suite {
+        kem: kem_of(&a).ok_or(format!("`{}` is not a post-quantum KEM: xwing, mlkem768, mlkem1024, mlkem768p256 or mlkem1024p384 (x25519 and the P curves alone are the hpke plugin's)", a))?,
+        kdf: kdf_of(&b).ok_or(format!("`{}` is not a KDF: sha256, sha384, sha512, shake128, shake256, turboshake128 or turboshake256", b))?,
+        aead: aead_of(&c).ok_or(format!("`{}` is not an AEAD: aes128gcm, aes256gcm, chacha20poly1305 or export", c))?,
+    };
+    // The hpke crate (0.15.2) stops the program on this pair: its key schedule for the SHAKE KDFs has no room for
+    // an export-only suite. Refused here, so the caller gets an error and not a stop.
+    if suite.aead == 0xffff && suite.kdf >= 0x10 {
+        return Err(format!("an export-only suite takes sha256, sha384 or sha512 as its KDF, not `{}`", b));
+    }
+    Ok(suite)
+}
+
+macro_rules! by_aead {
+    ($s:expr, $f:ident, $k:ty, $d:ty, $r:expr) => {
+        match $s.aead {
+            1 => $f::<$k, $d, AesGcm128>($r),
+            2 => $f::<$k, $d, AesGcm256>($r),
+            3 => $f::<$k, $d, ChaCha20Poly1305>($r),
+            _ => $f::<$k, $d, ExportOnlyAead>($r),
+        }
+    };
+}
+
+macro_rules! by_kdf {
+    ($s:expr, $f:ident, $k:ty, $r:expr) => {
+        match $s.kdf {
+            1 => by_aead!($s, $f, $k, HkdfSha256, $r),
+            2 => by_aead!($s, $f, $k, HkdfSha384, $r),
+            3 => by_aead!($s, $f, $k, HkdfSha512, $r),
+            0x10 => by_aead!($s, $f, $k, KdfShake128, $r),
+            0x11 => by_aead!($s, $f, $k, KdfShake256, $r),
+            0x12 => by_aead!($s, $f, $k, KdfTurboShake128, $r),
+            _ => by_aead!($s, $f, $k, KdfTurboShake256, $r),
+        }
+    };
+}
+
+macro_rules! by_suite {
+    ($s:expr, $f:ident, $r:expr) => {
+        match $s.kem {
+            0x647a => by_kdf!($s, $f, XWing, $r),
+            0x41 => by_kdf!($s, $f, MlKem768, $r),
+            0x42 => by_kdf!($s, $f, MlKem1024, $r),
+            0x50 => by_kdf!($s, $f, MlKem768P256, $r),
+            _ => by_kdf!($s, $f, MlKem1024P384, $r),
+        }
+    };
+}
+
+/// Bytes from a value: text as UTF-8, `{ hex }`, or `{ base64 }`.
+fn bytes(v: Option<&Value>) -> Result<Vec<u8>, String> {
+    match v {
+        None | Some(Value::Null) => Ok(vec![]),
+        Some(Value::String(s)) => Ok(s.as_bytes().to_vec()),
+        Some(Value::Object(m)) => {
+            if let Some(h) = m.get("hex").and_then(|x| x.as_str()) {
+                return hex::decode(h.trim()).map_err(|_| format!("`{}` is not hex", h.chars().take(40).collect::<String>()));
+            }
+            if let Some(b) = m.get("base64").and_then(|x| x.as_str()) {
+                return B64.decode(b.trim()).map_err(|_| "that is not base64".to_string());
+            }
+            Err("bytes are text, { hex } or { base64 }".into())
+        }
+        Some(_) => Err("bytes are text, { hex } or { base64 }".into()),
+    }
+}
+
+/// An export's length in bytes: 65,535 at most, which is what its two-byte length field can say.
+fn export_length(n: i64) -> Result<usize, String> {
+    if !(0..=65535).contains(&n) {
+        return Err(format!("an export's length is 0 to 65535 bytes, not {}", n));
+    }
+    Ok(n as usize)
+}
+
+fn key_bytes(hex_text: &str, what: &str) -> Result<Vec<u8>, String> {
+    hex::decode(hex_text.trim()).map_err(|_| format!("the {} is not hex", what))
+}
+
+/// What a sealed or opened value is, as hex and, when it reads as such, as text.
+fn shown(b: &[u8]) -> Value {
+    match std::str::from_utf8(b) {
+        Ok(t) => json!({ "hex": hex::encode(b), "text": t }),
+        Err(_) => json!({ "hex": hex::encode(b), "text": null }),
+    }
+}
+
+fn why(e: HpkeError) -> String {
+    match e {
+        HpkeError::OpenError => "the message cannot be opened: the wrong key, info, aad or psk, or it was changed".to_string(),
+        HpkeError::ValidationError | HpkeError::EncapError | HpkeError::DecapError => "a key is not valid for this KEM".to_string(),
+        HpkeError::IncorrectInputLength(want, got) => format!("a key or value is {} bytes where {} are wanted", got, want),
+        HpkeError::InvalidPskBundle => "psk and psk_id go together: give both or neither".to_string(),
+        other => other.to_string(),
+    }
+}
+
+struct Req {
+    key: Vec<u8>,
+    enc: Vec<u8>,
+    info: Vec<u8>,
+    messages: Vec<(Vec<u8>, Vec<u8>)>,
+    exports: Vec<(Vec<u8>, usize)>,
+    psk: Vec<u8>,
+    psk_id: Vec<u8>,
+    fixed: Option<Vec<u8>>,
+}
+
+fn req_of(key: &str, enc: &str, o: &Value) -> Result<Req, String> {
+    // These KEMs cannot say who sealed (the crate would stop the program): refused before it is reached.
+    if o.get("sender_private").is_some() || o.get("sender_public").is_some() {
+        return Err("post-quantum KEMs have no auth mode: prove the sender with a psk, or sign the message (the ml_dsa plugin)".into());
+    }
+    let exports = o.get("exports").and_then(|e| e.as_array()).into_iter().flatten().map(|e| Ok((bytes(e.get("context"))?, export_length(e["length"].as_i64().unwrap_or(if e["length"].is_null() { 32 } else { -1 }))?))).collect::<Result<Vec<_>, String>>()?;
+    Ok(Req {
+        key: key_bytes(key, "key")?,
+        enc: key_bytes(enc, "encapsulated key")?,
+        info: bytes(o.get("info"))?,
+        messages: vec![],
+        exports,
+        psk: bytes(o.get("psk"))?,
+        psk_id: bytes(o.get("psk_id"))?,
+        fixed: o.get("test_randomness").and_then(|s| s.as_str()).map(|s| key_bytes(s, "test_randomness")).transpose()?,
+    })
+}
+
+fn seal<K: KemTrait, D: KdfTrait, A: AeadTrait>(r: &Req) -> Result<Value, String> {
+    let pk = K::PublicKey::from_bytes(&r.key).map_err(why)?;
+    let mode = if r.psk.is_empty() && r.psk_id.is_empty() { OpModeS::<K>::Base } else { OpModeS::Psk(PskBundle::new(&r.psk, &r.psk_id).map_err(why)?) };
+    let mut rng = Source(r.fixed.clone().map(|b| (b, 0)));
+    let (enc, mut ctx) = hpke::setup_sender_with_rng::<A, D, K>(&mode, &pk, &r.info, &mut rng).map_err(why)?;
+    let mut out = vec![];
+    for (pt, aad) in &r.messages {
+        out.push(json!(hex::encode(ctx.seal(pt, aad).map_err(why)?)));
+    }
+    let mut exported = vec![];
+    for (c, n) in &r.exports {
+        let mut b = vec![0; *n];
+        ctx.export(c, &mut b).map_err(why)?;
+        exported.push(json!(hex::encode(b)));
+    }
+    Ok(json!({ "enc": hex::encode(enc.to_bytes()), "ciphertexts": out, "exports": exported }))
+}
+
+fn open<K: KemTrait, D: KdfTrait, A: AeadTrait>(r: &Req) -> Result<Value, String> {
+    let sk = K::PrivateKey::from_bytes(&r.key).map_err(why)?;
+    let enc = K::EncappedKey::from_bytes(&r.enc).map_err(why)?;
+    let mode = if r.psk.is_empty() && r.psk_id.is_empty() { OpModeR::<K>::Base } else { OpModeR::Psk(PskBundle::new(&r.psk, &r.psk_id).map_err(why)?) };
+    let mut ctx = hpke::setup_receiver::<A, D, K>(&mode, &sk, &enc, &r.info).map_err(why)?;
+    let mut out = vec![];
+    for (ct, aad) in &r.messages {
+        out.push(shown(&ctx.open(ct, aad).map_err(why)?));
+    }
+    let mut exported = vec![];
+    for (c, n) in &r.exports {
+        let mut b = vec![0; *n];
+        ctx.export(c, &mut b).map_err(why)?;
+        exported.push(json!(hex::encode(b)));
+    }
+    Ok(json!({ "plaintexts": out, "exports": exported }))
+}
+
+fn keys<K: KemTrait, D: KdfTrait, A: AeadTrait>(ikm: &Option<Vec<u8>>) -> Result<Value, String> {
+    let (sk, pk) = match ikm {
+        Some(b) => K::derive_keypair(b),
+        None => K::gen_keypair_with_rng(&mut Source(None)),
+    };
+    Ok(json!({ "public_key": hex::encode(pk.to_bytes()), "private_key": hex::encode(sk.to_bytes()) }))
+}
+
+fn public<K: KemTrait, D: KdfTrait, A: AeadTrait>(private: &Vec<u8>) -> Result<Value, String> {
+    let sk = K::PrivateKey::from_bytes(private).map_err(why)?;
+    Ok(json!(hex::encode(K::sk_to_pk(&sk).to_bytes())))
+}
+
+fn no_messages_on_export(s: &Suite, n: usize) -> Result<(), String> {
+    if s.aead == 0xffff && n > 0 {
+        return Err("an export-only suite seals nothing: use hpkepq_export".into());
+    }
+    Ok(())
+}
+
+/// A new key pair for a suite (`"xwing-sha256-chacha20poly1305"`): { public_key, private_key }, hex. The private key is a
+/// seed of 32 bytes (64 for ML-KEM alone); an X-Wing public key is 1,216 bytes.
+pub fn hpkepq_keygen(suite: serde_json::Value) -> Result<serde_json::Value, String> {
+    let s = suite_of(&suite)?;
+    by_suite!(s, keys, &None)
+}
+
+/// The key pair DeriveKeyPair gives for `ikm`: text, { hex } or { base64 }. The same `ikm` gives the same pair: it is as secret as the key.
+pub fn hpkepq_derive_keypair(suite: serde_json::Value, ikm: serde_json::Value) -> Result<serde_json::Value, String> {
+    let s = suite_of(&suite)?;
+    by_suite!(s, keys, &Some(bytes(Some(&ikm))?))
+}
+
+/// The public key (hex) that goes with a private key (hex) of a suite.
+pub fn hpkepq_public_key(suite: serde_json::Value, private_key: &str) -> Result<String, String> {
+    let s = suite_of(&suite)?;
+    let v = by_suite!(s, public, &key_bytes(private_key, "key")?)?;
+    Ok(v.as_str().unwrap_or("").to_string())
+}
+
+/// Seals one message to a public key (hex): `plaintext` is text, { hex } or { base64 }. Options: info, aad (the same, and both must be given again to open), psk and psk_id (PSK mode: a secret both sides hold, which also says the sender is one who holds it). Gives { enc, ciphertext }, hex, both to send; `enc` is 1,120 bytes on X-Wing. There is no auth mode on these KEMs.
+pub fn hpkepq_seal(suite: serde_json::Value, recipient_public: &str, plaintext: serde_json::Value, options: serde_json::Value) -> Result<serde_json::Value, String> {
+    let s = suite_of(&suite)?;
+    no_messages_on_export(&s, 1)?;
+    let mut r = req_of(recipient_public, "", &options)?;
+    r.messages = vec![(bytes(Some(&plaintext))?, bytes(options.get("aad"))?)];
+    let v = by_suite!(s, seal, &r)?;
+    Ok(json!({ "enc": v["enc"], "ciphertext": v["ciphertexts"][0] }))
+}
+
+/// Opens what `hpkepq_seal` made, with the private key (hex): `enc` and `ciphertext` hex. Options as for sealing. Gives { hex, text }; a wrong key, info, aad or psk, or a changed `enc` or ciphertext, is an error value.
+pub fn hpkepq_open(suite: serde_json::Value, recipient_private: &str, enc: &str, ciphertext: &str, options: serde_json::Value) -> Result<serde_json::Value, String> {
+    let s = suite_of(&suite)?;
+    no_messages_on_export(&s, 1)?;
+    let mut r = req_of(recipient_private, enc, &options)?;
+    r.messages = vec![(key_bytes(ciphertext, "ciphertext")?, bytes(options.get("aad"))?)];
+    let v = by_suite!(s, open, &r)?;
+    Ok(v["plaintexts"][0].clone())
+}
+
+/// Seals a list of messages on one context, where each gets the next nonce: `messages` is [{ plaintext, aad }]. Options as for `hpkepq_seal`, and exports: [{ context, length }]. Gives { enc, ciphertexts, exports }. `test_randomness` (hex) fixes the encapsulation's randomness, for a test vector only: used twice it loses all secrecy.
+pub fn hpkepq_seal_many(suite: serde_json::Value, recipient_public: &str, messages: Vec<serde_json::Value>, options: serde_json::Value) -> Result<serde_json::Value, String> {
+    let s = suite_of(&suite)?;
+    no_messages_on_export(&s, messages.len())?;
+    let mut r = req_of(recipient_public, "", &options)?;
+    for m in &messages {
+        r.messages.push((bytes(m.get("plaintext"))?, bytes(m.get("aad"))?));
+    }
+    by_suite!(s, seal, &r)
+}
+
+/// Opens a list of messages on one context, in the order they were sealed: `messages` is [{ ciphertext (hex), aad }]. Gives { plaintexts: [{ hex, text }], exports }.
+pub fn hpkepq_open_many(suite: serde_json::Value, recipient_private: &str, enc: &str, messages: Vec<serde_json::Value>, options: serde_json::Value) -> Result<serde_json::Value, String> {
+    let s = suite_of(&suite)?;
+    no_messages_on_export(&s, messages.len())?;
+    let mut r = req_of(recipient_private, enc, &options)?;
+    for m in &messages {
+        r.messages.push((key_bytes(m["ciphertext"].as_str().ok_or("a message needs `ciphertext`")?, "ciphertext")?, bytes(m.get("aad"))?));
+    }
+    by_suite!(s, open, &r)
+}
+
+/// A secret both sides can derive: the receiver's side, from its private key and `enc`, `context` and `length` picking it. The sender gets the same through `exports` in `hpkepq_seal_many`. Gives hex.
+pub fn hpkepq_export(suite: serde_json::Value, recipient_private: &str, enc: &str, context: serde_json::Value, length: i64, options: serde_json::Value) -> Result<String, String> {
+    let s = suite_of(&suite)?;
+    let mut r = req_of(recipient_private, enc, &options)?;
+    r.exports = vec![(bytes(Some(&context))?, export_length(length)?)];
+    let v = by_suite!(s, open, &r)?;
+    Ok(v["exports"][0].as_str().unwrap_or("").to_string())
+}

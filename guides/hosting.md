@@ -283,6 +283,14 @@ Behind a proxy, the visitor's handshake is the proxy's: check there that it offe
 [Cryptography](/docs/#cryptography) in the guide lists every door, what it uses and
 where it stands.
 
+What your own program encrypts or signs with a *public* key is yours to move. The catalog
+has the post-quantum forms as plugins: [Post-quantum HPKE](/plugins/hpke_pq/) seals to a
+public key on X-Wing (X25519 with ML-KEM-768), [ML-KEM](/plugins/ml_kem/) agrees a secret,
+[ML-DSA](/plugins/ml_dsa/) and [SLH-DSA](/plugins/slh_dsa/) sign, and
+[Hybrid signatures](/plugins/hybrid_sign/) sign with Ed25519 and ML-DSA-65 together, taken
+only when both check. Each page names its crates; none of the post-quantum crates has had
+an independent audit yet, which is why the hybrid forms are the ones to start with.
+
 ### Keeping it running
 
 With systemd, `/etc/systemd/system/app.service`:

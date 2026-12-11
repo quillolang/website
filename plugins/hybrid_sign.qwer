@@ -1,0 +1,213 @@
+//! Hybrid signatures: each text signed twice, with Ed25519 and with ML-DSA-65 (FIPS 204), and taken only when both check, so a forger must break today's signature and the post-quantum one. Each half is a plain signature that OpenSSL checks on its own.
+//! version: 1.0.0
+//! effects: random
+//!
+//! [dependencies]
+//! ml-dsa = "0.1.3"
+//! ed25519-dalek = { version = "3.0.0", features = ["pem"] }
+//! pkcs8 = { version = "0.11", features = ["pem"] }
+//! getrandom = { version = "0.4", features = ["sys_rng"] }
+//! base64 = "0.22"
+
+use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
+use base64::Engine;
+use ml_dsa::{EncodedSignature, EncodedVerifyingKey, Keypair, MlDsa65, Seed};
+use pkcs8::der::pem::LineEnding;
+use pkcs8::{DecodePublicKey, EncodePublicKey};
+use std::collections::HashMap;
+
+// A pair's bytes, the ML-DSA half first: private 32 + 32 (two seeds), public 1,952 + 32, signature 3,309 + 64.
+const MLDSA_PUBLIC: usize = 1952;
+const MLDSA_SIGNATURE: usize = 3309;
+const PRIVATE: usize = 64;
+const PUBLIC: usize = MLDSA_PUBLIC + 32;
+const SIGNATURE: usize = MLDSA_SIGNATURE + 64;
+
+/// Base64 as written here (with `+`, `/` and `=`), or base64url as tokens and JSON keys carry it.
+fn b64(text: &str, what: &str) -> Result<Vec<u8>, String> {
+    let t = text.trim();
+    STANDARD.decode(t).or_else(|_| URL_SAFE_NO_PAD.decode(t.trim_end_matches('='))).map_err(|_| format!("the {} is not base64", what))
+}
+
+fn sized(text: &str, what: &str, bytes: usize) -> Result<Vec<u8>, String> {
+    let b = b64(text, what)?;
+    if b.len() != bytes {
+        return Err(format!("the {} is {} bytes; {} are wanted", what, b.len(), bytes));
+    }
+    Ok(b)
+}
+
+struct Pair {
+    mldsa: ml_dsa::SigningKey<MlDsa65>,
+    ed: ed25519_dalek::SigningKey,
+}
+
+struct Public {
+    mldsa: ml_dsa::VerifyingKey<MlDsa65>,
+    ed: ed25519_dalek::VerifyingKey,
+}
+
+fn pair_of(private_key: &str) -> Result<Pair, String> {
+    let b = sized(private_key, "private key", PRIVATE)?;
+    let seed = Seed::try_from(&b[..32]).expect("32 bytes");
+    let ed: [u8; 32] = b[32..].try_into().expect("32 bytes");
+    Ok(Pair { mldsa: ml_dsa::SigningKey::<MlDsa65>::from_seed(&seed), ed: ed25519_dalek::SigningKey::from_bytes(&ed) })
+}
+
+fn ed_public(b: &[u8]) -> Result<ed25519_dalek::VerifyingKey, String> {
+    let b: [u8; 32] = b.try_into().map_err(|_| format!("the Ed25519 public key is {} bytes; 32 are wanted", b.len()))?;
+    let key = ed25519_dalek::VerifyingKey::from_bytes(&b).map_err(|_| "the Ed25519 half of the public key is not a point on the curve".to_string())?;
+    // A key of small order checks signatures of any text: never a key someone made.
+    if key.is_weak() {
+        return Err("the Ed25519 half of the public key is a weak key, which would pass a signature of any text".to_string());
+    }
+    Ok(key)
+}
+
+fn mldsa_public(b: &[u8]) -> Result<ml_dsa::VerifyingKey<MlDsa65>, String> {
+    let enc = EncodedVerifyingKey::<MlDsa65>::try_from(b).map_err(|_| format!("the ML-DSA-65 public key is {} bytes; {} are wanted", b.len(), MLDSA_PUBLIC))?;
+    Ok(ml_dsa::VerifyingKey::<MlDsa65>::decode(&enc))
+}
+
+fn public_of(public_key: &str) -> Result<Public, String> {
+    let b = sized(public_key, "public key", PUBLIC)?;
+    Ok(Public { mldsa: mldsa_public(&b[..MLDSA_PUBLIC])?, ed: ed_public(&b[MLDSA_PUBLIC..])? })
+}
+
+fn sign_with(message: &[u8], private_key: &str) -> Result<String, String> {
+    let pair = pair_of(private_key)?;
+    let mldsa = pair.mldsa.expanded_key().sign_randomized(message, &[], &mut getrandom::SysRng).map_err(|_| "the message could not be signed: the system gave no randomness".to_string())?;
+    let ed = ed25519_dalek::Signer::sign(&pair.ed, message);
+    let mut out = mldsa.encode().to_vec();
+    out.extend_from_slice(&ed.to_bytes());
+    Ok(STANDARD.encode(out))
+}
+
+/// Whether each half of `signature` checks: `(ML-DSA-65, Ed25519)`. A signature that is not one checks in neither.
+fn halves(message: &[u8], signature: &str, public_key: &str) -> Result<(bool, bool), String> {
+    let key = public_of(public_key)?;
+    let Ok(sig) = b64(signature, "signature") else { return Ok((false, false)) };
+    if sig.len() != SIGNATURE {
+        return Ok((false, false));
+    }
+    let mldsa = EncodedSignature::<MlDsa65>::try_from(&sig[..MLDSA_SIGNATURE])
+        .ok()
+        .and_then(|enc| ml_dsa::Signature::<MlDsa65>::decode(&enc))
+        .is_some_and(|s| key.mldsa.verify_with_context(message, &[], &s));
+    let ed: [u8; 64] = sig[MLDSA_SIGNATURE..].try_into().expect("64 bytes");
+    let ed = key.ed.verify_strict(message, &ed25519_dalek::Signature::from_bytes(&ed)).is_ok();
+    Ok((mldsa, ed))
+}
+
+/// One half of a public key, written as base64 or as PEM (`-----BEGIN PUBLIC KEY-----`): its bytes.
+fn half_public(text: &str, pem: impl Fn(&str) -> Option<Vec<u8>>, what: &str) -> Result<Vec<u8>, String> {
+    let t = text.trim();
+    if t.starts_with("-----BEGIN") {
+        pem(t).ok_or_else(|| format!("the PEM is not {} public key", what))
+    } else {
+        b64(t, "public key")
+    }
+}
+
+/// A new pair of key pairs: `{ private, public }` as base64. `private` is 64 bytes (two seeds): keep it secret. `public` is
+/// 1,984 bytes: hand it to whoever checks. A pair's keys are for the pair only: used alone elsewhere, one half would pass
+/// where both were promised.
+pub fn hybrid_keypair() -> Result<HashMap<String, String>, String> {
+    let mut seeds = [0u8; PRIVATE];
+    getrandom::fill(&mut seeds).map_err(|_| "the system gave no randomness".to_string())?;
+    let private = STANDARD.encode(seeds);
+    let public = hybrid_public_key(&private)?;
+    Ok(HashMap::from([("private".to_string(), private), ("public".to_string(), public)]))
+}
+
+/// The sizes in bytes: `{ private, public, signature }` (64, 1,984 and 3,373). Base64 text is a third longer.
+pub fn hybrid_sizes() -> HashMap<String, i64> {
+    HashMap::from([("private".to_string(), PRIVATE as i64), ("public".to_string(), PUBLIC as i64), ("signature".to_string(), SIGNATURE as i64)])
+}
+
+/// The public key that goes with a private key, as base64.
+pub fn hybrid_public_key(private_key: &str) -> Result<String, String> {
+    let pair = pair_of(private_key)?;
+    let mut out = pair.mldsa.verifying_key().encode().to_vec();
+    out.extend_from_slice(pair.ed.verifying_key().as_bytes());
+    Ok(STANDARD.encode(out))
+}
+
+/// The signature of `text` (its UTF-8 bytes) with `private_key`, as base64: 3,373 bytes, an ML-DSA-65 signature and then an
+/// Ed25519 one, each of the text as it is. Each call gives another signature of the same text (the ML-DSA half takes fresh
+/// randomness). All of them check.
+pub fn hybrid_sign(text: &str, private_key: &str) -> Result<String, String> {
+    sign_with(text.as_bytes(), private_key)
+}
+
+/// Whether `signature` is `text` signed by the owner of `public_key`: both halves must check. False for a changed text,
+/// another key, a signature with one good half, or a malformed signature; an error only for a public key that is not one.
+pub fn hybrid_verify(text: &str, signature: &str, public_key: &str) -> Result<bool, String> {
+    halves(text.as_bytes(), signature, public_key).map(|(m, e)| m && e)
+}
+
+/// `hybrid_sign` for bytes that are not text: `message` is base64 (a file read with `read_bytes`, a hash).
+pub fn hybrid_sign_bytes(message: &str, private_key: &str) -> Result<String, String> {
+    sign_with(&b64(message, "message")?, private_key)
+}
+
+/// `hybrid_verify` for bytes that are not text: `message` is base64.
+pub fn hybrid_verify_bytes(message: &str, signature: &str, public_key: &str) -> Result<bool, String> {
+    halves(&b64(message, "message")?, signature, public_key).map(|(m, e)| m && e)
+}
+
+/// Which half fails, for a log: `{ mldsa, ed25519, both }`. Decide on `both` (or `hybrid_verify`) and nothing less.
+pub fn hybrid_verify_each(text: &str, signature: &str, public_key: &str) -> Result<HashMap<String, bool>, String> {
+    let (m, e) = halves(text.as_bytes(), signature, public_key)?;
+    Ok(HashMap::from([("mldsa".to_string(), m), ("ed25519".to_string(), e), ("both".to_string(), m && e)]))
+}
+
+/// A signature's halves, as base64: `{ mldsa, ed25519 }` (3,309 and 64 bytes), for a tool that checks one algorithm, such as
+/// `openssl pkeyutl -verify -rawin`.
+pub fn hybrid_split_signature(signature: &str) -> Result<HashMap<String, String>, String> {
+    let b = sized(signature, "signature", SIGNATURE)?;
+    Ok(HashMap::from([("mldsa".to_string(), STANDARD.encode(&b[..MLDSA_SIGNATURE])), ("ed25519".to_string(), STANDARD.encode(&b[MLDSA_SIGNATURE..]))]))
+}
+
+/// One signature from two made apart, each base64: an ML-DSA-65 signature and an Ed25519 signature of the same bytes, as a
+/// release publishes them in two files.
+pub fn hybrid_join_signature(mldsa: &str, ed25519: &str) -> Result<String, String> {
+    let mut out = sized(mldsa, "ML-DSA-65 signature", MLDSA_SIGNATURE)?;
+    out.extend_from_slice(&sized(ed25519, "Ed25519 signature", 64)?);
+    Ok(STANDARD.encode(out))
+}
+
+/// A public key's halves: `{ mldsa, ed25519 }` as base64 (1,952 and 32 bytes) and `{ mldsa_pem, ed25519_pem }` as PEM
+/// (`-----BEGIN PUBLIC KEY-----`), each as OpenSSL reads it.
+pub fn hybrid_split_public(public_key: &str) -> Result<HashMap<String, String>, String> {
+    let key = public_of(public_key)?;
+    let wrote = |e: pkcs8::spki::Error| format!("the key could not be written as PEM: {}", e);
+    Ok(HashMap::from([
+        ("mldsa".to_string(), STANDARD.encode(key.mldsa.encode())),
+        ("ed25519".to_string(), STANDARD.encode(key.ed.as_bytes())),
+        ("mldsa_pem".to_string(), key.mldsa.to_public_key_pem(LineEnding::LF).map_err(wrote)?),
+        ("ed25519_pem".to_string(), key.ed.to_public_key_pem(LineEnding::LF).map_err(wrote)?),
+    ]))
+}
+
+/// One public key from two published apart: an ML-DSA-65 public key and an Ed25519 public key, each as base64 or as PEM.
+pub fn hybrid_join_public(mldsa: &str, ed25519: &str) -> Result<String, String> {
+    let m = half_public(mldsa, |p| ml_dsa::VerifyingKey::<MlDsa65>::from_public_key_pem(p).ok().map(|k| k.encode().to_vec()), "an ML-DSA-65")?;
+    let e = half_public(ed25519, |p| ed25519_dalek::VerifyingKey::from_public_key_pem(p).ok().map(|k| k.as_bytes().to_vec()), "an Ed25519")?;
+    let mut out = mldsa_public(&m)?.encode().to_vec();
+    out.extend_from_slice(ed_public(&e)?.as_bytes());
+    Ok(STANDARD.encode(out))
+}
+
+/// A private key's halves, as base64: `{ mldsa, ed25519 }`, two 32-byte seeds.
+pub fn hybrid_split_private(private_key: &str) -> Result<HashMap<String, String>, String> {
+    let b = sized(private_key, "private key", PRIVATE)?;
+    Ok(HashMap::from([("mldsa".to_string(), STANDARD.encode(&b[..32])), ("ed25519".to_string(), STANDARD.encode(&b[32..]))]))
+}
+
+/// One private key from two seeds made apart, each 32 bytes as base64: an ML-DSA-65 seed and an Ed25519 seed.
+pub fn hybrid_join_private(mldsa: &str, ed25519: &str) -> Result<String, String> {
+    let mut out = sized(mldsa, "ML-DSA-65 seed", 32)?;
+    out.extend_from_slice(&sized(ed25519, "Ed25519 seed", 32)?);
+    Ok(STANDARD.encode(out))
+}

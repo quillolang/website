@@ -1,0 +1,239 @@
+//! ML-KEM key agreement (FIPS 203, formerly Kyber): a post-quantum way for two sides to arrive at one secret key over an open line, at levels 512, 768 and 1024, with PEM keys that OpenSSL reads.
+//! version: 1.0.0
+//! effects: random
+//!
+//! [dependencies]
+//! ml-kem = { version = "0.3.7", features = ["getrandom", "pkcs8", "pem", "alloc"] }
+//! pkcs8 = { version = "0.11", features = ["pem"] }
+//! getrandom = "0.4"
+//! base64 = "0.22"
+
+use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
+use base64::Engine;
+#[allow(deprecated)]
+use ml_kem::ExpandedKeyEncoding;
+use ml_kem::{Decapsulate, DecapsulationKey, Encapsulate, EncapsulationKey, Key, KeyExport, MlKem1024, MlKem512, MlKem768, Seed};
+use pkcs8::der::pem::LineEnding;
+use pkcs8::{DecodePublicKey, EncodePrivateKey, EncodePublicKey};
+use std::collections::HashMap;
+
+/// Base64 as written here (with `+`, `/` and `=`), or base64url as tokens and JSON keys carry it.
+fn b64(text: &str, what: &str) -> Result<Vec<u8>, String> {
+    let t = text.trim();
+    STANDARD.decode(t).or_else(|_| URL_SAFE_NO_PAD.decode(t.trim_end_matches('='))).map_err(|_| format!("the {} is not base64", what))
+}
+
+/// The level a caller names: `"512"`, `"768"` or `"1024"`, also written `ML-KEM-768` or `mlkem768`.
+fn level_of(level: &str) -> Result<u16, String> {
+    let l = level.trim().to_ascii_lowercase().replace(['-', '_', ' '], "");
+    match l.strip_prefix("mlkem").unwrap_or(&l) {
+        "512" => Ok(512),
+        "768" => Ok(768),
+        "1024" => Ok(1024),
+        _ => Err(format!("`{}` is not an ML-KEM level: 512, 768 or 1024", level.trim())),
+    }
+}
+
+/// The bytes of a public key and of a ciphertext at a level.
+fn sizes(level: u16) -> (usize, usize) {
+    match level {
+        512 => (800, 768),
+        768 => (1184, 1088),
+        _ => (1568, 1568),
+    }
+}
+
+fn seed_of(private_key: &str) -> Result<Seed, String> {
+    let b = b64(private_key, "private key")?;
+    Seed::try_from(b.as_slice()).map_err(|_| {
+        format!("the private key is {} bytes where its 64-byte seed is wanted (88 base64 characters); an expanded key is not taken, keep the seed", b.len())
+    })
+}
+
+/// Runs `$body` with `$P` bound to the level's parameter set.
+macro_rules! at_level {
+    ($level:expr, $P:ident => $body:expr) => {
+        match level_of($level)? {
+            512 => {
+                type $P = MlKem512;
+                $body
+            }
+            768 => {
+                type $P = MlKem768;
+                $body
+            }
+            _ => {
+                type $P = MlKem1024;
+                $body
+            }
+        }
+    };
+}
+
+/// The public key read and checked as FIPS 203 asks (its length, and every number in it below the modulus).
+macro_rules! public_of {
+    ($P:ident, $public_key:expr, $level:expr) => {{
+        let n: u16 = $level;
+        let b = b64($public_key, "public key")?;
+        let key = Key::<EncapsulationKey<$P>>::try_from(b.as_slice())
+            .map_err(|_| format!("the public key is {} bytes; an ML-KEM-{} public key is {}", b.len(), n, sizes(n).0))?;
+        EncapsulationKey::<$P>::new(&key).map_err(|_| format!("not an ML-KEM-{} public key: it holds a number that no key holds", n))?
+    }};
+}
+
+/// A new key pair at `level` (`"512"`, `"768"` or `"1024"`): `{ level, private, public }` as base64. `private` is the 64-byte
+/// seed (88 characters): keep it secret. `public` is 800, 1,184 or 1,568 bytes: hand it to whoever wants to reach you.
+pub fn mlkem_keypair(level: &str) -> Result<HashMap<String, String>, String> {
+    let mut seed = Seed::default();
+    getrandom::fill(seed.as_mut_slice()).map_err(|_| "the system gave no randomness".to_string())?;
+    let n = level_of(level)?;
+    let public = at_level!(level, P => STANDARD.encode(DecapsulationKey::<P>::from_seed(seed.clone()).encapsulation_key().to_bytes()));
+    Ok(HashMap::from([("level".to_string(), n.to_string()), ("private".to_string(), STANDARD.encode(seed)), ("public".to_string(), public)]))
+}
+
+/// The public key that goes with a private key (its seed) at `level`, as base64.
+pub fn mlkem_public_key(level: &str, private_key: &str) -> Result<String, String> {
+    Ok(at_level!(level, P => STANDARD.encode(DecapsulationKey::<P>::from_seed(seed_of(private_key)?).encapsulation_key().to_bytes())))
+}
+
+/// The sizes at `level`, in bytes: `{ private, public, ciphertext, secret }` (64; 800, 1,184 or 1,568; 768, 1,088 or 1,568; 32).
+pub fn mlkem_sizes(level: &str) -> Result<HashMap<String, i64>, String> {
+    let (public, ciphertext) = sizes(level_of(level)?);
+    Ok(HashMap::from([
+        ("private".to_string(), 64),
+        ("public".to_string(), public as i64),
+        ("ciphertext".to_string(), ciphertext as i64),
+        ("secret".to_string(), 32),
+    ]))
+}
+
+/// The sender's half: from the receiver's `public_key`, `{ ciphertext, secret }` as base64. Send `ciphertext` (it may be read
+/// by anyone); `secret` is 32 bytes that only the two sides have, a key for `encrypt` or an HMAC. Each call gives another pair.
+pub fn mlkem_encapsulate(level: &str, public_key: &str) -> Result<HashMap<String, String>, String> {
+    let (ciphertext, secret) = at_level!(level, P => {
+        let key = public_of!(P, public_key, level_of(level)?);
+        let (ct, ss) = key.encapsulate();
+        (STANDARD.encode(ct), STANDARD.encode(ss))
+    });
+    Ok(HashMap::from([("ciphertext".to_string(), ciphertext), ("secret".to_string(), secret)]))
+}
+
+/// The receiver's half: the secret the sender got, from `ciphertext` and the receiver's `private_key`, as base64. A ciphertext
+/// that was changed, or made for another key, gives no error: it gives another secret, which opens nothing the sender sealed
+/// (FIPS 203's implicit rejection). An error only for a ciphertext of the wrong length, or a key that is not one.
+pub fn mlkem_decapsulate(level: &str, private_key: &str, ciphertext: &str) -> Result<String, String> {
+    let ct = b64(ciphertext, "ciphertext")?;
+    at_level!(level, P => {
+        let n = level_of(level)?;
+        let key = DecapsulationKey::<P>::from_seed(seed_of(private_key)?);
+        let secret = key.decapsulate_slice(&ct).map_err(|_| format!("the ciphertext is {} bytes; an ML-KEM-{} ciphertext is {}", ct.len(), n, sizes(n).1))?;
+        Ok(STANDARD.encode(secret))
+    })
+}
+
+/// The public key as PEM (`-----BEGIN PUBLIC KEY-----`), as OpenSSL 3.5 and later read it.
+pub fn mlkem_public_pem(level: &str, public_key: &str) -> Result<String, String> {
+    at_level!(level, P => public_of!(P, public_key, level_of(level)?).to_public_key_pem(LineEnding::LF).map_err(|e| format!("the key could not be written as PEM: {}", e)))
+}
+
+/// The private key as PEM (`-----BEGIN PRIVATE KEY-----`, PKCS#8 holding the seed).
+pub fn mlkem_private_pem(level: &str, private_key: &str) -> Result<String, String> {
+    at_level!(level, P => DecapsulationKey::<P>::from_seed(seed_of(private_key)?)
+        .to_pkcs8_pem(LineEnding::LF)
+        .map(|p| p.to_string())
+        .map_err(|e| format!("the key could not be written as PEM: {}", e)))
+}
+
+/// A PEM public key read: `{ level, public }`. The level is the one the PEM names.
+pub fn mlkem_public_from_pem(pem: &str) -> Result<HashMap<String, String>, String> {
+    let pem = pem.trim();
+    let found = if let Ok(k) = EncapsulationKey::<MlKem512>::from_public_key_pem(pem) {
+        (512, STANDARD.encode(k.to_bytes()))
+    } else if let Ok(k) = EncapsulationKey::<MlKem768>::from_public_key_pem(pem) {
+        (768, STANDARD.encode(k.to_bytes()))
+    } else if let Ok(k) = EncapsulationKey::<MlKem1024>::from_public_key_pem(pem) {
+        (1024, STANDARD.encode(k.to_bytes()))
+    } else {
+        return Err("not an ML-KEM public key in PEM (`-----BEGIN PUBLIC KEY-----` naming ML-KEM-512, 768 or 1024)".to_string());
+    };
+    Ok(HashMap::from([("level".to_string(), found.0.to_string()), ("public".to_string(), found.1)]))
+}
+
+/// One DER element at the start of `b`: its tag, its content and what follows.
+fn der(b: &[u8]) -> Option<(u8, &[u8], &[u8])> {
+    let (&tag, rest) = b.split_first()?;
+    let (&first, rest) = rest.split_first()?;
+    let (len, rest) = if first < 0x80 {
+        (first as usize, rest)
+    } else {
+        let n = (first & 0x7f) as usize;
+        if n == 0 || n > 3 || rest.len() < n {
+            return None;
+        }
+        (rest[..n].iter().fold(0usize, |a, &x| (a << 8) | x as usize), &rest[n..])
+    };
+    (rest.len() >= len).then(|| (tag, &rest[..len], &rest[len..]))
+}
+
+/// The seed in a PKCS#8 private key's inner bytes, in either form that carries one (RFC 9935): the seed alone, or the seed with
+/// the expanded key beside it, which is handed back to be checked against the seed.
+fn seed_in(inner: &[u8]) -> Result<(Seed, Option<&[u8]>), String> {
+    let no_seed = || "this private key holds the expanded key only, with no seed to read: write it again with its seed (`openssl pkey -provparam ml-kem.output_formats=seed-only`), or make a new key".to_string();
+    let bad = || "the private key in this PEM is not laid out as ML-KEM's (RFC 9935)".to_string();
+    let (tag, content, after) = der(inner).ok_or_else(bad)?;
+    if !after.is_empty() {
+        return Err(bad());
+    }
+    let (seed, expanded) = match tag {
+        // [0] IMPLICIT: the seed alone.
+        0x80 => (content, None),
+        // SEQUENCE { seed, expanded }: what OpenSSL writes unless told otherwise.
+        0x30 => {
+            let (t1, seed, rest) = der(content).ok_or_else(bad)?;
+            let (t2, expanded, rest) = der(rest).ok_or_else(bad)?;
+            if t1 != 0x04 || t2 != 0x04 || !rest.is_empty() {
+                return Err(bad());
+            }
+            (seed, Some(expanded))
+        }
+        0x04 => return Err(no_seed()),
+        _ => return Err(bad()),
+    };
+    Ok((Seed::try_from(seed).map_err(|_| bad())?, expanded))
+}
+
+/// A PEM private key read: `{ level, private, public }`. The PEM must hold the seed: alone, or with the expanded key beside it
+/// as OpenSSL writes it (the two are then checked to be one key). One that holds only the expanded key is refused, as the seed
+/// cannot be had back from it.
+pub fn mlkem_private_from_pem(pem: &str) -> Result<HashMap<String, String>, String> {
+    let not_one = || "not an ML-KEM private key in PEM (`-----BEGIN PRIVATE KEY-----` naming ML-KEM-512, 768 or 1024)".to_string();
+    let differ = || "this private key's seed and its expanded key are not the same key: it was damaged or put together from two".to_string();
+    let (label, doc) = pkcs8::SecretDocument::from_pem(pem.trim()).map_err(|_| not_one())?;
+    if label != "PRIVATE KEY" {
+        return Err(not_one());
+    }
+    let info = pkcs8::PrivateKeyInfoRef::try_from(doc.as_bytes()).map_err(|_| not_one())?;
+    macro_rules! read {
+        ($P:ident, $n:expr) => {
+            if info.algorithm.oid == <$P as pkcs8::spki::AssociatedAlgorithmIdentifier>::ALGORITHM_IDENTIFIER.oid {
+                let (seed, expanded) = seed_in(info.private_key.as_bytes())?;
+                let key = DecapsulationKey::<$P>::from_seed(seed.clone());
+                if let Some(expanded) = expanded {
+                    #[allow(deprecated)]
+                    if key.to_expanded_bytes().as_slice() != expanded {
+                        return Err(differ());
+                    }
+                }
+                return Ok(HashMap::from([
+                    ("level".to_string(), $n.to_string()),
+                    ("private".to_string(), STANDARD.encode(seed)),
+                    ("public".to_string(), STANDARD.encode(key.encapsulation_key().to_bytes())),
+                ]));
+            }
+        };
+    }
+    read!(MlKem512, 512);
+    read!(MlKem768, 768);
+    read!(MlKem1024, 1024);
+    Err(not_one())
+}
