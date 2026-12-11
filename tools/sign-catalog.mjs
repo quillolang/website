@@ -1,19 +1,26 @@
 // Signs the plugin catalog `quillo install` reads (FEEDBACK104.md, Q-1567).
 //
 // Quillo checks plugins/index.json against plugins/index.json.sig with the public key built
-// into it (src/install.rs CATALOG_KEY), and refuses a catalog that does not match: run this
-// after any change to a plugin, its example or plugins/catalog.json, then commit both files.
+// into it, and refuses a catalog that does not match: run this after any change to a plugin,
+// its example or plugins/catalog.json, then commit the three files.
+//
+// From Quillo 0.8.30 there are two signatures and both must hold (Quillo's FEEDBACK117.md,
+// Q-1873): plugins/index.json.sig, Ed25519, and plugins/index.json.mldsa.sig, ML-DSA-65
+// (FIPS 204), so that a catalog cannot be forged by breaking one scheme. The keys Quillo has
+// built in are in its src/signed.rs and src/keys/. An older Quillo reads only the first.
 // The site serves them as written; at start it says when they no longer match what the
 // catalog would be.
 //
 // It starts the site with quillo, takes what /plugins/index.unsigned.json answers (the
 // catalog as plugins.qwe makes it, byte for byte), writes it as plugins/index.json and signs
-// it with the private key, which is never in a repository.
+// it with the two private keys, which are never in a repository.
 //
 //   node tools/sign-catalog.mjs
 //
 // QUILLO names the binary (default ../quillo-app1/target/release/quillo); KEY the private
-// key (default ~/.config/quillo/catalog-signing.pem, Ed25519, PKCS#8 PEM).
+// Ed25519 key (default ~/.config/quillo/catalog-signing.pem) and KEY_MLDSA65 the ML-DSA-65
+// one (default ~/.config/quillo/signing-mldsa65.pem), both PKCS#8 PEM. ML-DSA needs Node 24.7
+// or later.
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -32,6 +39,22 @@ const pub = crypto.createPublicKey(key);
 const raw = pub.export({ type: "spki", format: "der" }).subarray(-32).toString("base64url");
 if (raw !== BUILT_IN) {
     console.error(`sign-catalog: ${keyFile} is not the key Quillo checks the catalog with (its public half is ${raw}, Quillo's ${BUILT_IN})`);
+    process.exit(1);
+}
+// The second key: ML-DSA-65. Its public half is 1,952 bytes, so it is named by its SHA-256.
+const mlFile = process.env.KEY_MLDSA65 || path.join(os.homedir(), ".config/quillo/signing-mldsa65.pem");
+const BUILT_IN_MLDSA65 = "98db4e72f7a94ae1684d1e65e2173a397f6d37d865f20fa5204ede724fa0fb9d";
+let mlKey;
+try {
+    mlKey = crypto.createPrivateKey(fs.readFileSync(mlFile));
+} catch (e) {
+    console.error(`sign-catalog: ${mlFile} is not a private key this Node reads (${e.code || e.message}); ML-DSA needs Node 24.7 or later`);
+    process.exit(1);
+}
+const mlPub = crypto.createPublicKey(mlKey);
+const mlRaw = mlKey.asymmetricKeyType === "ml-dsa-65" ? crypto.createHash("sha256").update(mlPub.export({ type: "spki", format: "der" }).subarray(-1952)).digest("hex") : mlKey.asymmetricKeyType;
+if (mlRaw !== BUILT_IN_MLDSA65) {
+    console.error(`sign-catalog: ${mlFile} is not the ML-DSA-65 key Quillo checks the catalog with (it is ${mlRaw}, Quillo's public half has the SHA-256 ${BUILT_IN_MLDSA65})`);
     process.exit(1);
 }
 
@@ -77,8 +100,11 @@ try {
     const sig = crypto.sign(null, bytes, key);
     if (!crypto.verify(null, bytes, pub, sig)) throw new Error("the signature made does not check");
     fs.writeFileSync(path.join(here, "plugins/index.json"), bytes);
+    const mlSig = crypto.sign(null, bytes, mlKey);
+    if (!crypto.verify(null, bytes, mlPub, mlSig)) throw new Error("the ML-DSA-65 signature made does not check");
     fs.writeFileSync(path.join(here, "plugins/index.json.sig"), sig.toString("base64url") + "\n");
-    console.log(`sign-catalog: plugins/index.json (${n} plugins, ${bytes.length} bytes) and plugins/index.json.sig written`);
+    fs.writeFileSync(path.join(here, "plugins/index.json.mldsa.sig"), mlSig.toString("base64url") + "\n");
+    console.log(`sign-catalog: plugins/index.json (${n} plugins, ${bytes.length} bytes), plugins/index.json.sig and plugins/index.json.mldsa.sig written`);
 } catch (e) {
     console.error(`sign-catalog: ${e.message}`);
     process.exitCode = 1;
