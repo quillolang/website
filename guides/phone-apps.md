@@ -242,7 +242,8 @@ pages (and on the `site` of `app.toml`), and only on them, and a component calls
 | `js("quilloNative.location")` | `{ lat, lon, accuracy, altitude, speed, course, at }` from the phone's location services, asking the person the first time |
 | `js("quilloNative.haptic", "success")` | a tap the person feels: `light`, `medium`, `heavy`, `rigid`, `soft`, `success`, `warning`, `error`, `selection` |
 | `js("quilloNative.battery")` | `{ level, state, low_power }`; `level` is null when the system does not say |
-| `js("quilloNative.notify", title, body, seconds)` | a local notification in `seconds`, asking the person the first time |
+| `js("quilloNative.notify", title, body, seconds)` | a local notification in `seconds`, asking the person the first time; the answer is its id |
+| `js("quilloNative.cancel", id)`, `js("quilloNative.cancel", [id, id])` | takes back notifications that have not come yet, by the ids `notify` answered with, and answers how many it took back; an id it does not know, or one that has come, counts for nothing *(since 0.8.29; an app built before it answers an error value)* |
 | `js("quilloNative.keepAwake", true)` | the screen stays on while the app is open |
 | `js("quilloNative.brightness")`, `js("quilloNative.brightness", 0.8)` | the screen's brightness, read or set |
 | `js("quilloNative.share", text, url)` | the system's share sheet |
