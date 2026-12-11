@@ -10,10 +10,11 @@ Phone apps are in preview. What works today, and what does not yet:
 
 | | |
 |---|---|
-| **A real iPhone** | Works: Fieldbook on an iPhone 17 Pro Max (iOS 26.7.1), with real GPS, compass, camera and microphone, and no change to the program |
+| **A real iPhone** | Works: Fieldbook on an iPhone 17 Pro Max (iOS 26.7.1), with real GPS, compass, camera and microphone, and no change to the program; and the calculator example (`mobile/examples/calculator`), with its notifications, installed through TestFlight |
 | **iOS simulator** | Works: built with one script, run end to end (pages, forms, uploads, SQLite, jobs, a background and foreground cycle, a relaunch with its data) |
-| **Android emulator** | Works: built with one script, run end to end on Android 15, the system's permission prompts answered both ways. Not yet tried on a real Android phone |
-| **Store builds** | Built, not yet uploaded: an iOS archive ready to sign, and a signed Android App Bundle targeting Android 16, as Google Play requires |
+| **Android emulator** | Works: built with one script, run end to end on Android 15, the system's permission prompts answered both ways |
+| **A real Android phone** | Works: the calculator example installed over USB and used on a Galaxy Note10+ (Android 12), a debug build. The phone's hardware (GPS, camera, microphone) is not yet tried on a real Android phone |
+| **Store builds** | iOS: an archive signed for distribution, uploaded to App Store Connect and installed on an iPhone through TestFlight; not yet submitted to the App Store. Android: a signed App Bundle targeting Android 16, as Google Play requires, built and not yet uploaded |
 | **HarmonyOS NEXT** | Planned (HarmonyOS 2 to 4 run the Android app as it is) |
 | **`.qwer` plugins** | Not yet: a phone has no compiler, and linking plugins into the app ahead of time is still to be built |
 
