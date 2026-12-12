@@ -1,16 +1,11 @@
 # Tools for AI clients
 
-The Model Context Protocol (MCP) is how an AI client, such as Claude or an editor's
-assistant, finds the tools a program offers and calls them:
-each tool has a name, a description the model reads, and a schema for its arguments, and
-the model decides when to call one from what the person asks. A Quillo program is its own
-MCP server: a function marked `mcp` is a tool, its `///` comment is the description, and
-its types are the schema.
+Mark any function `fn mcp` to turn your Quillo program into an MCP server over stdio (`quillo mcp`) or HTTP (`/_quillo/mcp`): `///` becomes the tool description, parameter types become the JSON schema, and `with` sets read-only hints ([full rules](/docs/components/#tools-for-ai-clients)).
 
-This page builds a small notes app with three tools, connects it to Claude Code on your
-machine and over HTTP, and then goes through what Quillo writes for you and what is left
-to you. Every rule is in the user guide's [Tools for AI
-clients](/docs/components/#tools-for-ai-clients).
+```sh
+# Connect directly to Claude Code over stdio:
+claude mcp add notes -- quillo mcp /path/to/main.qwe
+```
 
 ### A notes app with three tools
 

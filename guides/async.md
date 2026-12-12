@@ -1,14 +1,41 @@
 # No fetch, no async/await
 
-To save a note from a page, a JavaScript app needs a route on the server, a `fetch` in
-the browser, JSON both ways, `async` on every function in between, an `await` at every
-call, and a `try`/`catch` for when the network fails. In Quillo you call a function. The
-server runs it; the page waits for the answer without blocking; a failure is a value you
-can look at. There is nothing else to write, so there is nothing to forget.
+Call a `server fn` directly from a component — no API route, no `fetch`, no `async`/`await`, no `try`/`catch`. Errors come back as values (`is_err`, `??`).
 
 ### Before and after
 
-The JavaScript way, in its usual shape:
+The whole Quillo app (server + browser + SQLite):
+
+```quillo
+db.open("app.db")
+db.exec("create table if not exists notes (id integer primary key, text text not null)")
+
+server fn load_notes() -> list with db = db.query("select * from notes order by id")
+
+server fn add_note(text: str) -> list ! str with db {
+    if trim(text) == "" { return err("A note needs some text") }
+    db.exec("insert into notes (text) values (?)", text)
+    db.query("select * from notes order by id")
+}
+
+component Notes() {
+    state notes = load_notes()          // runs on the server during SSR
+    state draft = ""
+    state problem = null
+    <form onsubmit={() => {
+        let r = add_note(draft)          // calls the server; UI stays responsive
+        if is_err(r) { problem = r.error } else { notes = r; draft = ""; problem = null }
+    }}>
+        <ul>{for n in notes => <li key={n.id}>{n.text}</li>}</ul>
+        <input value={draft}/>
+        <p>{problem}</p>
+    </form>
+}
+
+route GET / = <html><body><Notes/></body></html>
+```
+
+Compare with the usual JavaScript route + `fetch` + `try`/`catch`:
 
 ```js
 // server
@@ -36,44 +63,7 @@ async function addNote(text) {
 }
 ```
 
-The same in Quillo:
-
-```quillo
-db.open("app.db")
-db.exec("create table if not exists notes (id integer primary key, text text not null)")
-
-server fn load_notes() -> list with db = db.query("select * from notes order by id")
-
-server fn add_note(text: str) -> list ! str with db {
-    if trim(text) == "" { return err("A note needs some text") }
-    db.exec("insert into notes (text) values (?)", text)
-    db.query("select * from notes order by id")
-}
-
-component Notes() {
-    state notes = load_notes()          // the server runs it while rendering
-    state draft = ""
-    state problem = null
-    <form onsubmit={() => {
-        let r = add_note(draft)          // a call to the server; the page waits for it
-        if is_err(r) { problem = r.error } else { notes = r; draft = ""; problem = null }
-    }}>
-        <ul>{for n in notes => <li key={n.id}>{n.text}</li>}</ul>
-        <input value={draft}/>
-        <p>{problem}</p>
-    </form>
-}
-
-route GET / = <html><body><Notes/></body></html>
-```
-
-That is the whole program. The page arrives with the notes already in its list; Enter in
-the field adds one and the list shows it, and a blank note shows `A note needs some text`
-under the field, with nothing written.
-
-No API route, no URL, no JSON, no `async`, no `await`, no `try`. `add_note` is checked
-like any function: its name, the number and types of its arguments, and the result,
-which `quillo check` knows may be an error.
+`quillo check` verifies `add_note`'s parameter types and error type across both sides before the program runs.
 
 ### Calling the server
 

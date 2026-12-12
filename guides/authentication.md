@@ -1,12 +1,6 @@
 # Authentication
 
-Signing someone in is two steps. A route checks who the visitor is: a password, a code, a
-passkey, an answer from Google. Then it calls `set_session({ user: id })`, and every page,
-`server fn` and helper after that reads `session().user`. Quillo's core does passwords,
-sessions and calls between services. Every other protocol is a plugin from the
-[catalog](/plugins/), and what a plugin keeps (limits, keys, links) goes in tables of the
-program's own database. Nothing is limited, remembered or ended on the server unless the
-program asks for it: this page shows how, one protocol at a time.
+Core handles Argon2id passwords, signed `session()` cookies, and service auth. Verify the user, call `set_session({ user: id })`, and read `session().user` anywhere. OAuth/OIDC, passkeys, TOTP, JWT, SAML, and rate limits come from verified [plugins](/plugins/).
 
 ### How signing in works
 

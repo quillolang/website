@@ -1,13 +1,20 @@
 # Database
 
-`db` is built in: SQLite inside the server, or PostgreSQL, MySQL and MariaDB over the
-network, all with the same functions. Values go in as parameters, never as SQL text, and
-what goes wrong comes back as an error value, so `?` and `??` handle a failed query as
-they handle anything else. This page goes through it in the order an app needs it; the
-details are also in [Standard library](/docs/standard-library/#database).
+Built-in `db` supports SQLite, PostgreSQL, MySQL, and MariaDB with one API, parameterized values, typed `table` CRUD, and error values (`?`, `??`). For Redis/Mongo/other stores, see [Other stores](/docs/rust/#other-stores) and [Standard library](/docs/standard-library/#database).
 
-`db` is a library for SQL databases, not syntax. Another kind of store (Redis, MongoDB, a
-graph database) comes in through its Rust crate: see [Other stores](/docs/rust/#other-stores).
+```quillo
+// Quick start: open, migrate, query, typed table, retryable transaction
+db.open(env("DATABASE_URL") ?? "app.db") | unwrap
+db.migrate()
+
+let r    = db.exec("insert into todos (text) values (?)", "Ship docs")   // { changes, last_id }
+let rows = db.query("select * from todos where id in (?)", [1, 3, 9])    // list of maps
+let one  = db.one("select * from todos where id = :id", { id: r.last_id })
+
+type Note = { id: int, text: str, done: bool = false }
+table notes: Note
+let open = notes.where({ done: false }, { order: "-id", limit: 20 })
+```
 
 ### Opening a database
 

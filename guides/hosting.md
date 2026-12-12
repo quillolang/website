@@ -1,9 +1,12 @@
 # Hosting
 
-A Quillo program in production is one process, `quillo run main.qwe`, answering HTTP on a
-port. Hosting it takes four things: a machine that can keep a process running, a proxy in
-front for HTTPS, a few environment variables, and a database on a disk that lasts. This
-page goes through each, with a checklist at the end.
+Production is one process: `quillo run main.qwe` behind a proxy (or direct `--https`), with `QUILLO_SECRET` and a persistent database.
+
+```sh
+quillo build main.qwe --binary -o myapp     # optional: single self-contained binary
+QUILLO_SECRET=$(openssl rand -base64 32) \
+  quillo run main.qwe --port 8080 --trust-proxy 127.0.0.1 --secure --log json
+```
 
 ### What the server needs
 

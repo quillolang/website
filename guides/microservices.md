@@ -1,11 +1,12 @@
 # Microservices
 
-In Quillo a microservice is a `service`: a program whose `server fn`s other programs call
-as if they were their own functions. The same code runs in one process or split across
-servers, so an app can start as one program and be split when there is a reason to,
-without its code changing. This page puts together what [Routes](/docs/routes/#services)
-says about services; [examples/services](/docs/examples/services/) is a shop that bills
-through a billing service.
+Declare another program as a `service` and call its `server fn`s like local functions. Run in one process (`quillo run app.qwe`) or split across processes/hosts (`--split` / `--service-url`) with zero code changes ([full example](/docs/examples/services/)).
+
+```sh
+quillo run app.qwe                                              # one process
+quillo run app.qwe --split                                      # separate processes
+quillo run app.qwe --service-url billing=https://bill.internal  # remote service
+```
 
 ### Declaring a service
 

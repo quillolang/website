@@ -1,9 +1,13 @@
 # Installing
 
-Quillo is one binary, `quillo`. Download it built, or build it from its source with
-Cargo, which needs two things on your machine: **Rust** and a **C compiler**. Everything
-else it uses, Cargo downloads by itself. This page lists what each system needs, how to
-check a machine in one command, and what is optional.
+One binary: download a prebuilt [release](https://github.com/quillolang/quillo/releases) or install from source with Cargo (Rust 1.94+ and a C compiler).
+
+```sh
+# Install from source & scaffold your first app
+cargo install --git https://github.com/quillolang/quillo quillo
+quillo new myapp && cd myapp
+quillo run main.qwe --watch     # http://127.0.0.1:8080
+```
 
 ### Download
 
