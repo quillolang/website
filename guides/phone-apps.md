@@ -70,6 +70,12 @@ What differs from a browser, then:
   notifications](/docs/pwa/)).
 - A `stream` or `events` route's answer reaches the page whole, when it ends, not as it
   is made. Live data and channels, which go through the bridge, are not affected.
+- The program never answers `304` *(since 0.9.0)*: a file, or a route's own `etag`, that
+  the web view already holds is sent whole, as nothing is on a network for a `304` to
+  save, and `If-None-Match` and `If-Modified-Since` do not reach the program. A route's
+  own `3xx` with no `Location` (`respond(304, "")`) is answered as a `500`, its reason in
+  the log. An Android app built with an older Quillo stopped on the second page that
+  linked a stylesheet: build it again with 0.9.0.
 - The app needs no exception for plain HTTP: the iOS app has no App Transport Security
   exception for local networking, and the Android app allows no cleartext traffic.
 - Safari's and Chrome's inspectors work as before; the page's address is
