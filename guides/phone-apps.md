@@ -6,7 +6,7 @@ view, so the app works offline and keeps its SQLite database in its own storage.
 one you run as a server: routes, components, `server fn`s, migrations, uploads and jobs
 all work as they do there.
 
-Phone apps are in preview. What works today, and what does not yet:
+Phone apps work on real iPhones and Android phones. What has been run, and what is not done yet:
 
 | | |
 |---|---|

@@ -1,7 +1,7 @@
 # Target platforms
 
 One Quillo program is the server, the HTML and the components that run in the browser. This
-page says where that program runs today, where it runs in preview, and where it does not
+page says where that program runs today and where it does not
 run yet, so you can tell before you start whether your platform is one of them.
 
 | Where | Status | How |
@@ -14,8 +14,8 @@ run yet, so you can tell before you start whether your platform is one of them.
 | **Behind a proxy** | Works | nginx, Apache, Caddy or a load balancer in front of `quillo run`, with [`--trust-proxy`](/docs/#options-of-quillo-run) for the visitor's address |
 | **Shared hosting** (cPanel) | Works *(since 0.7)* | `quillo fcgi` under Apache's or LiteSpeed's FastCGI, or `--listen unix:` behind the web server: see [Shared hosting](/docs/shared-hosting/) |
 | **Desktop app** | Works on macOS | `quillo app` shows the program in a native window, with no socket; Windows and Linux take the same code, not yet run |
-| **iPhone and iPad** | Preview | The program runs inside the app, offline; run on a real iPhone and in the simulator, and installed on an iPhone through TestFlight from an App Store Connect upload: see [Phone apps](/docs/phone-apps/) |
-| **Android** | Preview | The same, run end to end in the emulator on Android 15, and on a real phone (a Galaxy Note10+ with Android 12); not yet uploaded to Google Play |
+| **iPhone and iPad** | Works | The program runs inside the app, offline; run on a real iPhone and in the simulator, and installed on an iPhone through TestFlight from an App Store Connect upload: see [Phone apps](/docs/phone-apps/) |
+| **Android** | Works | The same, run end to end in the emulator on Android 15, and on a real phone (a Galaxy Note10+ with Android 12); not yet uploaded to Google Play |
 | **HarmonyOS NEXT** | Planned | HarmonyOS 2 to 4 run the Android app as it is |
 | **Static files only** | Works | `quillo serve <folder>` serves a folder as a static host does, and a program can `files(...)` one |
 
