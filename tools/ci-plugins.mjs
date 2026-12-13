@@ -95,7 +95,10 @@ async function releasedQuillo() {
     mkdirSync(dir, { recursive: true });
     const file = join(dir, name);
     writeFileSync(file, archive);
-    if (process.platform === "win32") execFileSync("powershell", ["-NoProfile", "-Command", "Expand-Archive", "-LiteralPath", file, "-DestinationPath", dir], { stdio: "inherit" });
+    // Windows' own tar (bsdtar) reads a zip; the one first on a runner's PATH may be Git's, which
+    // does not. PowerShell's Expand-Archive failed there: Windows PowerShell started from
+    // PowerShell 7 loads the other's module.
+    if (process.platform === "win32") execFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), ["-xf", file, "-C", dir], { stdio: "inherit" });
     else execFileSync("tar", ["-xzf", file, "-C", dir], { stdio: "inherit" });
     const bin = join(dir, name.replace(/\.(zip|tar\.gz)$/, ""), process.platform === "win32" ? "quillo.exe" : "quillo");
     if (!existsSync(bin)) fail(`${name} holds no ${bin}`);
