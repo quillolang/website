@@ -20,6 +20,11 @@ root makes the pages from `catalog.json` and the files themselves.
 4. Run `QUILLO=/path/to/quillo node plugins/test.mjs <slug>`: it builds the plugin, runs
    the example and makes the `try` requests. `export.sh` runs every plugin's test.
 5. Run `plugins/zip.sh` before deploying: the zip of all plugins is not in git.
+6. Push: `.github/workflows/plugins.yml` builds each plugin the push changed and runs its
+   example on Linux, macOS and Windows, with the released Quillo the site runs (its manifest's
+   two signatures and the archive's hash are checked first). To run others by hand, start the
+   `plugins` workflow on GitHub with their names. `tools/ci-plugins.mjs` is what it runs:
+   `SLUGS="hpke zip" QUILLO=/path/to/quillo node tools/ci-plugins.mjs` does the same here.
 
 Things learned writing the first 37:
 
