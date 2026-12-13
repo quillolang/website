@@ -6,7 +6,8 @@ group: Browser
 
 Asks the visitor a question in a dialog on the page and waits for the answer: a
 component's handler gets `true` when OK is pressed, `false` for Cancel, Escape or a click
-on the backdrop.
+on the backdrop. The dialog is in the browser's top layer: above every `z-index` of the
+page's and above the page's own open modals *(since 0.9.1)*.
 
 The dialog's options are `title`, `ok` and `cancel` (the buttons' words, "OK" and
 "Cancel" otherwise) and `tone` (`"danger"` starts with the focus on Cancel). It is called
@@ -36,17 +37,29 @@ component Note(id: int, text: str) {
 
 ### Edge cases
 
-- The handler stops at `ask` until the dialog is answered; the rest of the page keeps
-  working, and state assigned before the call shows while the dialog is open.
+- The handler stops at `ask` until the dialog is answered. State assigned before the call
+  shows while the dialog is open, and timers and live data go on behind it; the rest of
+  the page takes no click and no key until the answer *(since 0.9.1: the dialog is the
+  browser's modal `<dialog>`; before, what was behind it stayed in reach)*.
 - Without options the buttons say "OK" and "Cancel", and the focus starts on OK. The
   message and the title are shown as text, not as HTML.
-- Escape, the backdrop and Cancel all answer `false`. Tab moves between the two
-  buttons, and the focus goes back to the element that had it when the dialog closes.
+- Escape, the backdrop and Cancel all answer `false`, and so does a dialog the page's own
+  script closes. Tab moves between the two buttons (the browser keeps the focus in a
+  modal dialog), and the focus goes back to the element that had it when the dialog
+  closes.
+- Called while a modal `<dialog>` of the page's is open, or with an element of a higher
+  `z-index` on the page, the question is on top and its buttons take a click *(since
+  0.9.1: before, it was under both, and only Escape answered)*.
 - The dialog is markup in a host the page lays out (`<body data-notices="dialog-center
-  toasts-top-right">`), with the classes `q-backdrop`, `q-dialog`, `q-title`,
-  `q-message`, `q-actions`, `q-cancel` and `q-ok`, `q-open` while it shows and
-  `q-danger` for the tone. The program's own sheet styles them; nothing is styled
-  for you.
+  toasts-top-right">`), with the classes `q-backdrop` (the `<dialog>`, which covers the
+  window), `q-dialog` (the box), `q-title`, `q-message`, `q-actions`, `q-cancel` and
+  `q-ok`, `q-open` while it shows and `q-danger` for the tone. The program's own sheet
+  styles them, and any rule of its own wins over Quillo's, which weigh nothing.
+- A page with no rule for them gets a plain look *(since 0.9.1)*: the box at the centre of
+  a dim that covers the page, with the class `q-plain` on a box the page gave no colour
+  and no background. Before, the dialog was put at the end of the page.
+- The role (`alertdialog`) and the `aria-` names are on the `<dialog>` *(since 0.9.1:
+  they were on `.q-dialog`)*.
 - Where it may be called: an event handler or `@mount`, where code can wait. In a
   `let` of the component it is refused when the program loads (`` `ask` waits on the
   server, so a component can only call it from an event handler (onclick={() => { ... }})

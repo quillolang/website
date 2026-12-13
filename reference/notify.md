@@ -8,7 +8,8 @@ Shows a note on the page (a toast) that goes away by itself after 4 seconds, or 
 `seconds` from the options; `title` adds a heading and `tone` a class (`q-success`,
 `q-danger`). It does not wait and gives `null`. It is called from an event handler or
 `@mount` of a component; on the server there is no page, so there it is a runtime
-error.
+error. The notes are in the browser's top layer: above every `z-index` of the page's
+*(since 0.9.1)*.
 
 ### Examples
 
@@ -39,12 +40,25 @@ component Editor() {
 
 - Several notes stack in one list (`q-toasts`), newest last; each has its own close
   button and its own clock.
+- While a modal `<dialog>` is open (the page's own, or [ask](/docs/reference/ask/)'s),
+  the notes are shown above it and their close button takes a click; a note stays when
+  its dialog closes or is taken out of the page *(since 0.9.1: before, a note was under
+  the dialog's backdrop and out of reach)*.
 - `seconds` is read as a number: `{ seconds: 0.5 }` is half a second.
 - The message and the title are shown as text, not as HTML.
 - The note is markup in a host the page lays out (`<body data-notices="dialog-center
   toasts-top-right">`), with the classes `q-toasts`, `q-toast`, `q-title`,
   `q-message` and `q-close`, `q-open` while it shows and `q-` plus the tone. The
-  program's own sheet styles them.
+  program's own sheet styles them, and any rule of its own wins over Quillo's, which
+  weigh nothing.
+- A page with no rule for them gets a plain look *(since 0.9.1)*: the list in the corner
+  the host's place names (`toasts-bottom-left`; top right otherwise) and each note a plain
+  box, with the class `q-plain` on a list the page gave no side and on a note it gave no
+  colour and no background.
+- The list is a popover *(since 0.9.1)*. One kind of page keeps it a plain `<div>` in the
+  host's flow, as before, and so under an open modal: a page that positions the host
+  itself (`.q-notices { position: fixed }`) and gives `.q-toasts` no `top`, `right`,
+  `bottom` or `left`. Give the list a side to have it in the top layer.
 - Where it may be called: an event handler, `@mount`, or a function they call, and a
   tick of `every` (the guide's `if total > 1000 { every(5000, () => { notify("Big
   order!") }) }`). Written in the component's own code or a `let`, it runs while the
