@@ -14,14 +14,15 @@ const quillo = process.argv[2];
 if (!quillo) { console.error("usage: node tools/acknowledgements.mjs <quillo checkout>"); process.exit(2); }
 const meta = JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--all-features", "--manifest-path", join(quillo, "Cargo.toml")], { encoding: "utf8", maxBuffer: 1 << 28 }));
 const root = meta.packages.find((p) => p.id === meta.resolve.root || p.name === "quillo");
-// The comment above a dependency in Cargo.toml says what it is for.
+// The comment above a dependency in Cargo.toml says what it is for. One above the header
+// of a system's own dependencies (`[target.'cfg(...)'.dependencies]`) is its first one's.
 const toml = readFileSync(join(quillo, "Cargo.toml"), "utf8").split("\n");
 const notes = {};
 let pending = [];
 let section = "";
 for (const line of toml) {
   const s = line.trim();
-  if (s.startsWith("[")) { section = s; pending = []; continue; }
+  if (s.startsWith("[")) { section = s; if (!/dependencies\]$/.test(s)) pending = []; continue; }
   if (s.startsWith("#")) { pending.push(s.replace(/^#\s?/, "")); continue; }
   const m = s.match(/^([a-z0-9_-]+)\s*=/);
   if (m && /dependencies/.test(section)) { if (pending.length) notes[m[1]] = pending.join(" "); pending = []; continue; }
