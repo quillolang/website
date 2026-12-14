@@ -367,6 +367,13 @@ What these lines do not hold: a Rust plugin may still start a program from `/usr
 [`--sandbox`](/docs/#held-by-the-system---sandbox) is for *(since 0.9.2)*: add it to
 `ExecStart`, and the kernel holds the process to the files, ports and programs the policy
 and `quillo.confirmed` name. It works inside this unit (measured), and the two add up.
+*Since 0.9.3* `quillo.confirmed` names each port with its host (`db.example:5432`,
+`api.example:8443`; a host alone is the web's ports, 80 and 443), and the kernel lets the
+process connect to those ports only: a file written by an earlier Quillo needs one
+`quillo confirm` where the program reaches a database server or a port that is not the
+web's, and `quillo check` names each one. With no policy that names effects, `--sandbox`
+lets a start run a program or connect to a port of its own choosing only where a Rust
+plugin's `effects:` line says so.
 
 One more line many hardening guides ask for is `MemoryDenyWriteExecute=yes`. It refuses
 memory that is written and then run, which is what the JIT makes. Under it Quillo turns
