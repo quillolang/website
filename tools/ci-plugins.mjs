@@ -13,6 +13,8 @@
 // The binary is the release named by QUILLO_VERSION in main.qwe. Its manifest, SHA256SUMS, must
 // carry both of the project's signatures (Ed25519 and ML-DSA-65, the keys in keys/), and the
 // archive must have the manifest's SHA-256: a download that fails either check is not run.
+// A release from 0.9.4 is held to the releases' own two keys, an earlier one to the two that
+// signed it then, which are the plugin catalog's (`releaseKeys`).
 //
 // A plugin named here that catalog.json does not hold is a failure, and so is a count of tests
 // passed that is not the count asked for: nothing is skipped without saying so.
@@ -72,6 +74,17 @@ export function signed(manifest, edSig, mlSig, edKey, mlKey) {
         && crypto.verify(null, manifest, crypto.createPublicKey(mlKey), sig(mlSig));
 }
 
+// The two key files in keys/ a release of `version` is signed with: the releases' own from
+// 0.9.4, and before that the catalog's, which signed both (Quillo's FEEDBACK117.md, Q-1873 and
+// Q-1874, the decision of 2026-12-15). A version that is not three numbers has no keys.
+export function releaseKeys(version) {
+    const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+    if (!m) return null;
+    const [major, minor, patch] = m.slice(1).map(Number);
+    const own = major > 0 || minor > 9 || (minor === 9 && patch >= 4);
+    return own ? ["quillo-release-ed25519.pem", "quillo-release-mldsa65.pem"] : ["quillo-ed25519.pem", "quillo-mldsa65.pem"];
+}
+
 async function get(url) {
     const r = await fetch(url);
     if (!r.ok) fail(`${url} answered ${r.status}`);
@@ -86,8 +99,8 @@ async function releasedQuillo() {
     if (!name) fail(`no release of Quillo for ${process.platform} ${process.arch}`);
     const base = `https://github.com/quillolang/quillo/releases/download/v${version}/`;
     const [manifest, edSig, mlSig, archive] = await Promise.all(["SHA256SUMS", "SHA256SUMS.sig", "SHA256SUMS.mldsa.sig", name].map((f) => get(base + f)));
-    const key = (f) => readFileSync(join(root, "keys", f));
-    if (!signed(manifest, edSig.toString(), mlSig.toString(), key("quillo-ed25519.pem"), key("quillo-mldsa65.pem"))) fail(`the manifest of ${version} does not carry both signatures`);
+    const [edKey, mlKey] = releaseKeys(version).map((f) => readFileSync(join(root, "keys", f)));
+    if (!signed(manifest, edSig.toString(), mlSig.toString(), edKey, mlKey)) fail(`the manifest of ${version} does not carry both signatures`);
     const want = manifestHash(manifest.toString(), name);
     const got = crypto.createHash("sha256").update(archive).digest("hex");
     if (want !== got) fail(`${name} has SHA-256 ${got}; the signed manifest says ${want}`);
