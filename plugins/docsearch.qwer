@@ -1,6 +1,6 @@
 //! Search for a site's own pages: it reads the sitemap, fetches each page and indexes its sections in memory, found by their words, stems, a word being typed and small typos, ranked by title, heading and text, with snippets as plain-text pieces.
-//! version: 1.0.0
-//! effects: http, time
+//! version: 1.1.0
+//! effects: http, fs, time
 //!
 //! [dependencies]
 //! rust-stemmers = "1.2.0"
@@ -35,6 +35,9 @@ const MAX_TEXT: usize = 2_000_000;
 const MAX_QUERY: usize = 1_000;
 const MAX_TERMS: usize = 12;
 const SNIPPET: usize = 180;
+const MAX_STAMP: usize = 1_000;
+const MAX_LASTMOD: usize = 64;
+const MAX_KEPT: u64 = 1_000_000_000; // a kept file over this many bytes is not read
 
 struct Doc {
     url: String,
@@ -251,6 +254,7 @@ fn field_str<'a>(d: &'a Map<String, Value>, k: &str, n: usize) -> Result<&'a str
 }
 
 // A document to index, checked.
+#[derive(Clone, PartialEq)]
 struct Input {
     url: String,
     title: String,
@@ -799,6 +803,9 @@ struct Crawl {
     user_agent: String,
     as_listed: bool,
     block: bool,
+    keep: Option<std::path::PathBuf>, // the file the pages' documents are kept in between starts
+    stamp: Option<String>,            // what the program says the pages are made from
+    pause: Duration,                  // between two pages asked for by one worker
 }
 
 #[derive(Default)]
@@ -815,6 +822,10 @@ struct Status {
     finished: Option<u64>,
     ms: f64,
     message: String,
+    loaded: usize,      // pages answered from the kept file from the start of this crawl
+    kept: usize,        // pages taken from the kept file, not asked for
+    changed: usize,     // pages whose documents are not the kept ones: new and gone ones too
+    keep_error: String, // why the kept file was not read or not written
 }
 
 static STATUSES: Mutex<Option<HashMap<String, Arc<Mutex<Status>>>>> = Mutex::new(None);
@@ -851,6 +862,9 @@ fn crawl_options(options: &Value) -> Result<Crawl, String> {
         user_agent: "quillo-docsearch-crawler/1.0".into(),
         as_listed: false,
         block: false,
+        keep: None,
+        stamp: None,
+        pause: Duration::ZERO,
     };
     let o = match options {
         Value::Null => return Ok(c),
@@ -890,9 +904,24 @@ fn crawl_options(options: &Value) -> Result<Crawl, String> {
             "user_agent" => c.user_agent = v.as_str().filter(|s| !s.is_empty()).ok_or("`user_agent` must be text")?.to_string(),
             "as_listed" => c.as_listed = v.as_bool().ok_or("`as_listed` must be true or false")?,
             "wait" => c.block = v.as_bool().ok_or("`wait` must be true or false")?,
+            "keep" => {
+                c.keep = match v {
+                    Value::Null => None,
+                    Value::String(f) if !f.is_empty() && !f.contains('\0') => Some(f.into()),
+                    _ => return Err("`keep` must be a file's path".into()),
+                }
+            }
+            "stamp" => {
+                c.stamp = match v {
+                    Value::Null => None,
+                    Value::String(t) if !t.is_empty() && t.len() <= MAX_STAMP => Some(t.clone()),
+                    _ => return Err(format!("`stamp` must be text of 1 to {} bytes", MAX_STAMP)),
+                }
+            }
+            "pause_ms" => c.pause = Duration::from_millis(whole(v, k, 0, 60_000)? as u64),
             other => {
                 return Err(format!(
-                    "no option `{}` (include, exclude, kinds, boost, skip, lines, content, max_pages, concurrency, timeout_ms, wait_ms, user_agent, as_listed, wait)",
+                    "no option `{}` (include, exclude, kinds, boost, skip, lines, content, max_pages, concurrency, timeout_ms, wait_ms, pause_ms, user_agent, as_listed, wait, keep, stamp)",
                     other
                 ))
             }
@@ -913,10 +942,11 @@ fn status_json(s: &Status) -> Value {
         "skipped": skipped.into_iter().map(|(k, v)| (k.clone(), json!(v))).collect::<Map<String, Value>>(),
         "errors": s.errors.iter().map(|(u, e)| json!({ "url": u, "error": e })).collect::<Vec<_>>(),
         "started": s.started, "finished": s.finished, "ms": s.ms, "message": s.message,
+        "loaded": s.loaded, "kept": s.kept, "changed": s.changed, "keep_error": s.keep_error,
     })
 }
 
-/// How the last crawl of `name` went: `{ state, sitemap, total, done, pages, sections, skipped, errors, started, finished, ms, message }`. `state` is `"none"` before any, then `"crawling"`, `"ready"` or `"failed"` (with `message`); `skipped` counts pages left out by reason, and `errors` holds the first 20 that could not be read.
+/// How the last crawl of `name` went: `{ state, sitemap, total, done, pages, sections, skipped, errors, started, finished, ms, message }`. `state` is `"none"` before any, then `"crawling"`, `"ready"` or `"failed"` (with `message`); `skipped` counts pages left out by reason, and `errors` holds the first 20 that could not be read. With `keep`: `loaded` is how many pages answered from the kept file from the start, `kept` how many were not asked for again, `changed` how many differ from what was kept (new and gone ones too), and `keep_error` says why the file was not read or not written, if so.
 pub fn docsearch_status(name: &str) -> serde_json::Value {
     let all = STATUSES.lock().unwrap_or_else(|e| e.into_inner());
     match all.as_ref().and_then(|m| m.get(name)) {
@@ -925,7 +955,7 @@ pub fn docsearch_status(name: &str) -> serde_json::Value {
     }
 }
 
-/// Reads the sitemap at `sitemap` (one URL a line, or XML, a sitemap index too), fetches each page and makes the index `name` from them: a document for each section of a page's `<main>` that starts at an `h2` to `h4` with an `id`, its url the page's path with that `#anchor`, its title the page's `h1`. A page is fetched from where the sitemap was (unless `as_listed`), so a site can read its own pages while its sitemap names its public address. It runs in the background and gives `{ started }` at once (`wait: true`, from a request, gives the status once done); the index it replaces answers meanwhile. Options: `include` and `exclude` (path prefixes), `kinds` (a path prefix to a kind, the longest wins), `boost` (a kind to a number), `skip` (CSS selectors to leave out), `lines` (CSS selectors whose elements end a line, as code lines a stylesheet shows as blocks do), `content` (where the text is: `["main", "article", "body"]`), `max_pages` (10,000), `concurrency` (4), `timeout_ms` (10,000), `wait_ms` (30,000: how long the sitemap is asked for while the server starts), `user_agent`, `as_listed`, `wait`. Pages marked `noindex`, pages that are not HTML and answers that are not 200 are left out and counted in `docsearch_status`.
+/// Reads the sitemap at `sitemap` (one URL a line, or XML, a sitemap index too), fetches each page and makes the index `name` from them: a document for each section of a page's `<main>` that starts at an `h2` to `h4` with an `id`, its url the page's path with that `#anchor`, its title the page's `h1`. A page is fetched from where the sitemap was (unless `as_listed`), so a site can read its own pages while its sitemap names its public address. It runs in the background and gives `{ started }` at once (`wait: true`, from a request, gives the status once done); the index it replaces answers meanwhile. Options: `include` and `exclude` (path prefixes), `kinds` (a path prefix to a kind, the longest wins), `boost` (a kind to a number), `skip` (CSS selectors to leave out), `lines` (CSS selectors whose elements end a line, as code lines a stylesheet shows as blocks do), `content` (where the text is: `["main", "article", "body"]`), `max_pages` (10,000), `concurrency` (4), `timeout_ms` (10,000), `wait_ms` (30,000: how long the sitemap is asked for while the server starts), `user_agent`, `as_listed`, `wait`. Pages marked `noindex`, pages that are not HTML and answers that are not 200 are left out and counted in `docsearch_status`. `keep: "search.json"` keeps the pages' documents in that file, so the next start need not read the whole site first: the kept index answers from the start (`loaded` in the status), then the crawl goes on behind it and replaces it only if a page differs. A kept page is not asked for again when the sitemap gives it the same `<lastmod>` as before, or, with `stamp`, when the stamp is the one kept: `stamp` is a text of the program's that changes when its pages might (a release's name, a hash of its content). A page neither says anything of is read again, as is every page once `kinds`, `boost`, `skip`, `lines` or `content` change; a kept page that could not be read this time stays as it was and is asked for at the next crawl. `pause_ms` (0) waits between two pages: with `concurrency: 1` a visitor's request gets in between.
 pub fn docsearch_crawl(name: &str, sitemap: &str, options: serde_json::Value) -> Result<serde_json::Value, String> {
     if name.is_empty() {
         return Err("an index needs a name".into());
@@ -1030,27 +1060,61 @@ fn locs(xml: &str) -> Vec<String> {
     out
 }
 
-// The pages a sitemap names: lines of text, or XML (a sitemap index's sitemaps read too).
-fn sitemap_urls(agent: &ureq::Agent, at: &url::Url, opts: &Crawl) -> Result<Vec<url::Url>, String> {
+// What stands between `<tag>` and `</tag>`, the first in `s`.
+fn tag_text(s: &str, tag: &str) -> Option<String> {
+    let (open, close) = (format!("<{}>", tag), format!("</{}>", tag));
+    let i = s.find(&open)? + open.len();
+    let j = s[i..].find(&close)?;
+    Some(xml_text(&s[i..i + j]))
+}
+
+// A urlset's pages: each `<url>`'s `<loc>`, with its `<lastmod>` when it gives one.
+fn url_entries(xml: &str) -> Vec<(String, Option<String>)> {
+    let mut out = Vec::new();
+    let mut rest = xml;
+    while let Some(i) = rest.find("<url") {
+        let after = &rest[i + 4..];
+        // `<urlset` starts the same way: the element is `url` when `>` or a space follows.
+        if !after.starts_with(|c: char| c == '>' || c.is_whitespace()) {
+            rest = after;
+            continue;
+        }
+        let Some(end) = after.find("</url>") else {
+            // A `<url>` that never ends: its pages are still read, with no date.
+            out.extend(locs(after).into_iter().map(|l| (l, None)));
+            break;
+        };
+        let block = &after[..end];
+        if let Some(loc) = tag_text(block, "loc") {
+            out.push((loc, tag_text(block, "lastmod").filter(|d| !d.is_empty() && d.len() <= MAX_LASTMOD)));
+        }
+        rest = &after[end..];
+    }
+    out
+}
+
+// The pages a sitemap names, each with the date the sitemap gives it, if any: lines of
+// text, or XML (a sitemap index's sitemaps read too).
+fn sitemap_urls(agent: &ureq::Agent, at: &url::Url, opts: &Crawl) -> Result<Vec<(url::Url, Option<String>)>, String> {
     let body = fetch_sitemap(agent, at, opts)?;
     let mut listed = Vec::new();
     if body.contains("<sitemapindex") {
         for child in locs(&body).into_iter().take(1_000) {
             let u = at.join(&child).map_err(|e| format!("{}: {}", child, e))?;
             let u = if opts.as_listed { u } else { from_origin(at, &u) };
-            listed.extend(locs(&fetch_sitemap(agent, &u, opts)?));
+            listed.extend(url_entries(&fetch_sitemap(agent, &u, opts)?));
         }
     } else if body.contains("<urlset") {
-        listed = locs(&body);
+        listed = url_entries(&body);
     } else {
-        listed = body.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_string).collect();
+        listed = body.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(|l| (l.to_string(), None)).collect();
     }
     let mut out = Vec::new();
-    for l in listed {
+    for (l, lastmod) in listed {
         if let Ok(mut u) = at.join(&l) {
             u.set_fragment(None);
             if u.scheme() == "http" || u.scheme() == "https" {
-                out.push(u);
+                out.push((u, lastmod));
             }
         }
     }
@@ -1171,34 +1235,242 @@ fn kind_of(path: &str, opts: &Crawl) -> String {
     opts.kinds.iter().find(|(p, _)| path.starts_with(p.as_str())).map_or_else(String::new, |(_, k)| k.clone())
 }
 
+// ---- A crawl kept in a file between starts --------------------------------------------
+
+const KEPT_FORMAT: i64 = 1;
+
+// One page of a crawl, as it is kept: its documents, or why it has none.
+#[derive(Clone)]
+struct Page {
+    path: String,
+    lastmod: Option<String>, // as the sitemap gave it
+    out: Option<String>,     // "noindex", "status 404", "not HTML": why it is left out
+    stale: bool,             // its last fetch failed and these are older documents: asked for again next time
+    docs: Vec<Input>,
+}
+
+struct Kept {
+    shape: String,
+    stamp: Option<String>,
+    pages: Vec<Page>,
+}
+
+// What shapes a page's documents: the options that pick its text and name its kind, and
+// this reader's own number (to raise when page_sections reads a page another way). Pages
+// kept under another shape are all read again.
+fn shape_of(opts: &Crawl) -> String {
+    let mut boost: Vec<(&String, &f64)> = opts.boost.iter().collect();
+    boost.sort_by(|a, b| a.0.cmp(b.0));
+    json!({ "reader": 1, "kinds": opts.kinds, "boost": boost, "skip": opts.skip, "lines": opts.lines, "content": opts.content }).to_string()
+}
+
+fn has_index(name: &str) -> bool {
+    INDEXES.read().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|m| m.contains_key(name))
+}
+
+// A kept file's pages, or None when it is not one this version wrote. What it holds is
+// checked as a stranger's would be, since search results link to it: a page's path is one
+// on this site, and a document's address is its page's, or a section of it.
+fn kept_of(v: &Value) -> Option<Kept> {
+    let o = v.as_object()?;
+    if o.get("docsearch")?.as_i64()? != KEPT_FORMAT {
+        return None;
+    }
+    let text = |m: &Map<String, Value>, k: &str| match m.get(k) {
+        None | Some(Value::Null) => Some(None),
+        Some(Value::String(s)) => Some(Some(s.clone())),
+        Some(_) => None,
+    };
+    let shape = o.get("shape")?.as_str()?.to_string();
+    let stamp = text(o, "stamp")?;
+    let mut seen = HashSet::new();
+    let mut pages = Vec::new();
+    for p in o.get("pages")?.as_array()? {
+        let p = p.as_object()?;
+        let path = p.get("path")?.as_str()?;
+        if !path.starts_with('/') || path[1..].starts_with(['/', '\\']) || !seen.insert(path) {
+            return None;
+        }
+        let out = text(p, "out")?;
+        let mut docs = Vec::new();
+        for d in p.get("docs")?.as_array()? {
+            let d = d.as_object()?;
+            let field = |k: &str| d.get(k).and_then(Value::as_str).map(str::to_string);
+            let url = field("url")?;
+            if url != path && !url.strip_prefix(path).is_some_and(|rest| rest.starts_with('#')) {
+                return None;
+            }
+            docs.push(Input {
+                url,
+                title: field("title")?,
+                heading: field("heading")?,
+                text: field("text")?,
+                kind: field("kind")?,
+                tags: field("tags")?,
+                boost: d.get("boost")?.as_f64().filter(|b| *b > 0.0 && b.is_finite())?,
+            });
+        }
+        if out.is_some() && !docs.is_empty() {
+            return None;
+        }
+        pages.push(Page { path: path.to_string(), lastmod: text(p, "lastmod")?, out, stale: p.get("stale").map_or(Some(false), Value::as_bool)?, docs });
+    }
+    Some(Kept { shape, stamp, pages })
+}
+
+// The kept file, read: None when there is none yet.
+fn read_kept(file: &std::path::Path) -> Result<Option<Kept>, String> {
+    let f = match std::fs::File::open(file) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("{}: {}", file.display(), e)),
+        Ok(f) => f,
+    };
+    let mut bytes = Vec::new();
+    f.take(MAX_KEPT + 1).read_to_end(&mut bytes).map_err(|e| format!("{}: {}", file.display(), e))?;
+    if bytes.len() as u64 > MAX_KEPT {
+        return Err(format!("{}: over {} bytes, not read", file.display(), MAX_KEPT));
+    }
+    serde_json::from_slice::<Value>(&bytes).ok().as_ref().and_then(kept_of).map(Some).ok_or_else(|| format!("{}: not a file docsearch kept, it is written again", file.display()))
+}
+
+static KEPT_WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+// The pages, written whole beside the file and then moved over it: a start that reads it
+// meanwhile finds the old file or the new one, never half of one.
+fn write_kept(file: &std::path::Path, shape: &str, stamp: &Option<String>, pages: &[Page]) -> Result<(), String> {
+    use std::io::Write;
+    let body = json!({
+        "docsearch": KEPT_FORMAT, "shape": shape, "stamp": stamp,
+        "pages": pages.iter().map(|p| json!({
+            "path": p.path, "lastmod": p.lastmod, "out": p.out, "stale": p.stale,
+            "docs": p.docs.iter().map(|d| json!({ "url": d.url, "title": d.title, "heading": d.heading, "text": d.text, "kind": d.kind, "tags": d.tags, "boost": d.boost })).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
+    });
+    let bytes = serde_json::to_vec(&body).map_err(|e| e.to_string())?;
+    let mut beside = file.as_os_str().to_owned();
+    beside.push(format!(".{}-{}.tmp", std::process::id(), KEPT_WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let beside = std::path::PathBuf::from(beside);
+    let written = (|| {
+        if let Some(dir) = file.parent().filter(|d| !d.as_os_str().is_empty()) {
+            std::fs::create_dir_all(dir)?;
+        }
+        let mut open = std::fs::OpenOptions::new();
+        open.write(true).create(true).truncate(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
+        let mut f = open.open(&beside)?;
+        f.write_all(&bytes)?;
+        f.sync_all()?;
+        std::fs::rename(&beside, file)
+    })();
+    written.map_err(|e: std::io::Error| {
+        let _ = std::fs::remove_file(&beside);
+        format!("{}: {}", file.display(), e)
+    })
+}
+
+// A page to ask for, with what was kept of it.
+struct Job {
+    slot: usize,
+    path: String,
+    fetch: url::Url,
+    lastmod: Option<String>,
+    old: Option<Page>,
+}
+
+// What the workers found: each page in its place in the sitemap's order, how many
+// differ from what was kept, and whether anything else of the file does.
+struct Found {
+    slots: Vec<Option<Page>>,
+    changed: usize,
+    marks: bool,
+}
+
 fn crawl(name: &str, at: url::Url, opts: &Crawl, status: &Arc<Mutex<Status>>) -> Result<(), String> {
     let agent = agent(opts);
+    let shape = shape_of(opts);
+    let wanted = |path: &str| (opts.include.is_empty() || opts.include.iter().any(|p| path.starts_with(p.as_str()))) && !opts.exclude.iter().any(|p| path.starts_with(p.as_str()));
+    // The kept file first: its pages answer searches from now, while the site is read again.
+    let mut kept: Option<Kept> = None;
+    let mut answering = false; // the index in place is the kept file's, put there just now
+    if let Some(file) = &opts.keep {
+        match read_kept(file) {
+            Ok(None) => {}
+            Ok(Some(k)) => {
+                if !has_index(name) {
+                    let pages = k.pages.iter().filter(|p| wanted(&p.path));
+                    let loaded = pages.clone().filter(|p| p.out.is_none()).count();
+                    install(name, index_of(pages.flat_map(|p| p.docs.iter().cloned()).collect()).0);
+                    status.lock().unwrap_or_else(|e| e.into_inner()).loaded = loaded;
+                    answering = true;
+                }
+                kept = Some(k);
+            }
+            Err(why) => status.lock().unwrap_or_else(|e| e.into_inner()).keep_error = why,
+        }
+    }
+    let same_shape = kept.as_ref().is_some_and(|k| k.shape == shape);
+    // With no stamp the sitemap's dates alone say what changed.
+    let same_stamp = match (&opts.stamp, kept.as_ref().and_then(|k| k.stamp.as_ref())) {
+        (None, _) => true,
+        (Some(now), Some(then)) => now == then,
+        (Some(_), None) => false,
+    };
+    let same_marks = kept.as_ref().is_some_and(|k| k.shape == shape && k.stamp == opts.stamp);
+    let kept_order: Vec<String> = kept.as_ref().map_or_else(Vec::new, |k| k.pages.iter().map(|p| p.path.clone()).collect());
+    let mut old: HashMap<String, Page> = kept.map_or_else(HashMap::new, |k| k.pages.into_iter().map(|p| (p.path.clone(), p)).collect());
     let mut seen = HashSet::new();
-    let mut listed: Vec<String> = Vec::new(); // the paths, in the sitemap's order
-    let mut jobs: Vec<(String, url::Url)> = Vec::new();
+    let mut slots: Vec<Option<Page>> = Vec::new(); // a place for each page, in the sitemap's order
+    let mut jobs: Vec<Job> = Vec::new();
     let mut over = 0;
     let mut filtered = 0;
-    for u in sitemap_urls(&agent, &at, opts)? {
+    let mut not_asked = 0;
+    for (u, lastmod) in sitemap_urls(&agent, &at, opts)? {
         let path = path_of(&u);
-        let wanted = (opts.include.is_empty() || opts.include.iter().any(|p| path.starts_with(p.as_str()))) && !opts.exclude.iter().any(|p| path.starts_with(p.as_str()));
-        if !wanted {
+        if !wanted(&path) {
             filtered += 1;
             continue;
         }
         if !seen.insert(path.clone()) {
             continue;
         }
-        listed.push(path.clone());
-        if jobs.len() == opts.max_pages {
+        if slots.len() == opts.max_pages {
             over += 1;
             continue;
         }
-        let fetch = if opts.as_listed { u } else { from_origin(&at, &u) };
-        jobs.push((path, fetch));
+        let was = old.remove(&path);
+        // A kept page is not asked for again when what the program and the sitemap say of
+        // it is what they said when it was kept: the same stamp, the same date. A page
+        // neither says anything of is always read.
+        let said = opts.stamp.is_some() || lastmod.is_some();
+        match was {
+            Some(page) if same_shape && same_stamp && said && !page.stale && page.lastmod == lastmod => {
+                not_asked += 1;
+                slots.push(Some(page));
+            }
+            was => {
+                let fetch = if opts.as_listed { u } else { from_origin(&at, &u) };
+                jobs.push(Job { slot: slots.len(), path, fetch, lastmod, old: was });
+                slots.push(None);
+            }
+        }
     }
+    let gone = old.len(); // kept, and no longer in the sitemap (or no longer wanted)
+    drop(old);
     {
         let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
-        s.total = jobs.len();
+        s.total = slots.len();
+        s.done = not_asked;
+        s.kept = not_asked;
+        for page in slots.iter().flatten() {
+            match &page.out {
+                None => {
+                    s.pages += 1;
+                    s.sections += page.docs.len();
+                }
+                Some(why) => *s.skipped.entry(why.clone()).or_insert(0) += 1,
+            }
+        }
         if filtered > 0 {
             s.skipped.insert("not included".into(), filtered);
         }
@@ -1207,69 +1479,105 @@ fn crawl(name: &str, at: url::Url, opts: &Crawl, status: &Arc<Mutex<Status>>) ->
         }
     }
     let queue = Arc::new(Mutex::new(jobs.into_iter().rev().collect::<Vec<_>>()));
-    let found: Arc<Mutex<Vec<Input>>> = Arc::new(Mutex::new(Vec::new()));
+    let found = Arc::new(Mutex::new(Found { slots, changed: 0, marks: false }));
     let mut workers = Vec::new();
     for _ in 0..opts.concurrency {
         let (queue, found, status, agent) = (queue.clone(), found.clone(), status.clone(), agent.clone());
-        let opts = Crawl { kinds: opts.kinds.clone(), boost: opts.boost.clone(), skip: opts.skip.clone(), lines: opts.lines.clone(), content: opts.content.clone(), include: Vec::new(), exclude: Vec::new(), user_agent: String::new(), ..*opts };
-        workers.push(std::thread::spawn(move || loop {
-            let Some((path, fetch)) = queue.lock().unwrap_or_else(|e| e.into_inner()).pop() else { break };
-            let outcome: Result<Vec<Input>, (String, bool)> = match agent.get(fetch.as_str()).call() {
-                Err(ureq::Error::Status(code, _)) => Err((format!("status {}", code), false)),
-                Err(e) => Err((e.to_string(), true)),
-                Ok(r) if !r.content_type().contains("html") => Err(("not HTML".into(), false)),
-                Ok(r) => match read_body(r, 5_000_000) {
-                    Err(e) => Err((e, true)),
-                    Ok(body) => match page_sections(&body, &opts) {
-                        Err(why) => Err((why.into(), false)),
-                        Ok((title, sections)) => {
-                            let kind = kind_of(&path, &opts);
-                            let boost = *opts.boost.get(&kind).unwrap_or(&1.0);
-                            // The path's words find the page too: /blog/pipelines/ for "pipelines".
-                            let words = fetch.path_segments().map_or_else(String::new, |segs| {
-                                segs.map(|s| percent_encoding::percent_decode_str(s).decode_utf8_lossy().replace(['-', '+'], " ")).collect::<Vec<_>>().join(" ")
-                            });
-                            Ok(sections
-                                .into_iter()
-                                .map(|s| Input {
-                                    tags: if s.anchor.is_empty() { words.clone() } else { String::new() },
-                                    url: if s.anchor.is_empty() { path.clone() } else { format!("{}#{}", path, s.anchor) },
-                                    title: title.clone(),
-                                    heading: s.heading,
-                                    text: s.text,
-                                    kind: kind.clone(),
-                                    boost,
-                                })
-                                .collect())
-                        }
+        let opts = Crawl { kinds: opts.kinds.clone(), boost: opts.boost.clone(), skip: opts.skip.clone(), lines: opts.lines.clone(), content: opts.content.clone(), include: Vec::new(), exclude: Vec::new(), user_agent: String::new(), keep: None, stamp: None, ..*opts };
+        workers.push(std::thread::spawn(move || {
+            let mut asked = false;
+            loop {
+                let Some(Job { slot, path, fetch, lastmod, old }) = queue.lock().unwrap_or_else(|e| e.into_inner()).pop() else { break };
+                // A breath between two pages, so a visitor's request gets in.
+                if asked && !opts.pause.is_zero() {
+                    std::thread::sleep(opts.pause);
+                }
+                asked = true;
+                let outcome: Result<Vec<Input>, (String, bool)> = match agent.get(fetch.as_str()).call() {
+                    Err(ureq::Error::Status(code, _)) => Err((format!("status {}", code), false)),
+                    Err(e) => Err((e.to_string(), true)),
+                    Ok(r) if !r.content_type().contains("html") => Err(("not HTML".into(), false)),
+                    Ok(r) => match read_body(r, 5_000_000) {
+                        Err(e) => Err((e, true)),
+                        Ok(body) => match page_sections(&body, &opts) {
+                            Err(why) => Err((why.into(), false)),
+                            Ok((title, sections)) => {
+                                let kind = kind_of(&path, &opts);
+                                let boost = *opts.boost.get(&kind).unwrap_or(&1.0);
+                                // The path's words find the page too: /blog/pipelines/ for "pipelines".
+                                let words = fetch.path_segments().map_or_else(String::new, |segs| {
+                                    segs.map(|s| percent_encoding::percent_decode_str(s).decode_utf8_lossy().replace(['-', '+'], " ")).collect::<Vec<_>>().join(" ")
+                                });
+                                Ok(sections
+                                    .into_iter()
+                                    .map(|s| Input {
+                                        tags: if s.anchor.is_empty() { words.clone() } else { String::new() },
+                                        url: if s.anchor.is_empty() { path.clone() } else { format!("{}#{}", path, s.anchor) },
+                                        title: title.clone(),
+                                        heading: s.heading,
+                                        text: s.text,
+                                        kind: kind.clone(),
+                                        boost,
+                                    })
+                                    .collect())
+                            }
+                        },
                     },
-                },
-            };
-            let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
-            s.done += 1;
-            match outcome {
-                Ok(sections) => {
-                    s.pages += 1;
-                    s.sections += sections.len();
-                    found.lock().unwrap_or_else(|e| e.into_inner()).extend(sections);
-                }
-                Err((why, is_error)) => {
-                    if is_error && s.errors.len() < 20 {
-                        s.errors.push((path.clone(), why.clone()));
+                };
+                let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
+                s.done += 1;
+                let page = match outcome {
+                    Ok(docs) => {
+                        s.pages += 1;
+                        s.sections += docs.len();
+                        Some(Page { path, lastmod, out: None, stale: false, docs })
                     }
-                    *s.skipped.entry(if is_error { "error".into() } else { why }).or_insert(0) += 1;
+                    Err((why, is_error)) => {
+                        if is_error && s.errors.len() < 20 {
+                            s.errors.push((path.clone(), why.clone()));
+                        }
+                        *s.skipped.entry(if is_error { "error".into() } else { why.clone() }).or_insert(0) += 1;
+                        if is_error {
+                            // Not read this time: what was kept of it stays, and it is asked for again at the next crawl.
+                            old.clone().map(|kept| Page { stale: true, ..kept })
+                        } else {
+                            Some(Page { path, lastmod, out: Some(why), stale: false, docs: Vec::new() })
+                        }
+                    }
+                };
+                drop(s);
+                let mut f = found.lock().unwrap_or_else(|e| e.into_inner());
+                match (&old, &page) {
+                    (Some(was), Some(now)) => {
+                        f.changed += (was.docs != now.docs || was.out != now.out) as usize;
+                        f.marks |= was.lastmod != now.lastmod || was.stale != now.stale;
+                    }
+                    (None, Some(_)) => f.changed += 1,
+                    (_, None) => {}
                 }
+                f.slots[slot] = page;
             }
         }));
     }
     for w in workers {
         let _ = w.join();
     }
-    let mut docs = std::mem::take(&mut *found.lock().unwrap_or_else(|e| e.into_inner()));
+    let Found { slots, changed, marks } = std::mem::replace(&mut *found.lock().unwrap_or_else(|e| e.into_inner()), Found { slots: Vec::new(), changed: 0, marks: false });
     // In the sitemap's order, as the pages were fetched in no order.
-    let order: HashMap<String, usize> = listed.into_iter().zip(0..).collect();
-    docs.sort_by_key(|d| order.get(d.url.split('#').next().unwrap_or(&d.url)).copied().unwrap_or(usize::MAX));
-    let (index, _) = index_of(docs);
-    install(name, index);
+    let pages: Vec<Page> = slots.into_iter().flatten().collect();
+    let differs = changed > 0 || !pages.iter().map(|p| &p.path).eq(kept_order.iter());
+    status.lock().unwrap_or_else(|e| e.into_inner()).changed = changed + gone;
+    if let Some(file) = &opts.keep {
+        // Written when anything in it would differ: a start that found nothing new writes nothing.
+        if differs || marks || !same_marks {
+            if let Err(why) = write_kept(file, &shape, &opts.stamp, &pages) {
+                status.lock().unwrap_or_else(|e| e.into_inner()).keep_error = why;
+            }
+        }
+    }
+    // The kept file's index is already in place: a new one is made only for what differs.
+    if differs || !answering {
+        install(name, index_of(pages.into_iter().flat_map(|p| p.docs).collect()).0);
+    }
     Ok(())
 }
