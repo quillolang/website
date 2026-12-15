@@ -12,8 +12,17 @@
 // catalog would be.
 //
 // It starts the site with quillo, takes what /plugins/index.unsigned.json answers (the
-// catalog as plugins.qwe makes it, byte for byte), writes it as plugins/index.json and signs
-// it with the two private keys, which are never in a repository.
+// catalog as plugins.qwe makes it, byte for byte), puts the time of signing in it, writes it
+// as plugins/index.json and signs it with the two private keys, which are never in a
+// repository.
+//
+// The time of signing (`issued`, seconds since 1970) and what the file is (`kind`, which
+// plugins.qwe writes) are under the signatures (Quillo's FEEDBACK125.md, Q-2032): `quillo
+// install` refuses a catalog older than the newest it has read from the registry, so an old
+// copy, as well signed as today's and from before a plugin's fix, is not taken for today's;
+// and it warns of one older than 30 days. So run this at least every three weeks, plugins
+// changed or not (the site says so at start from day 21, and .github/workflows/catalog-age.yml
+// fails then), and never publish a catalog signed earlier than the one that is live.
 //
 //   node tools/sign-catalog.mjs
 //
@@ -96,7 +105,20 @@ try {
             await new Promise((ok) => setTimeout(ok, 300));
         }
     }
-    const n = JSON.parse(bytes).plugins.length;
+    // The time goes in after the kind, as text: the rest stays byte for byte what the site made.
+    const start = '{"format":1,"kind":"plugins",';
+    if (bytes.subarray(0, start.length).toString() !== start) throw new Error(`the catalog does not start with ${start}: it starts ${JSON.stringify(bytes.subarray(0, 40).toString())}`);
+    const issued = Math.floor(Date.now() / 1000);
+    let last = 0;
+    try {
+        last = JSON.parse(fs.readFileSync(path.join(here, "plugins/index.json"))).issued || 0;
+    } catch {}
+    if (issued <= last) throw new Error(`plugins/index.json was signed at ${last}, and this machine's clock says ${issued}: a catalog signed earlier is refused by every quillo that read the later one`);
+    const made = JSON.parse(bytes);
+    bytes = Buffer.concat([Buffer.from(`${start}"issued":${issued},`), bytes.subarray(start.length)]);
+    const signed = JSON.parse(bytes);
+    if (signed.issued !== issued || signed.kind !== "plugins" || JSON.stringify({ ...signed, issued: undefined }) !== JSON.stringify(made)) throw new Error("the catalog with its time is not the catalog the site made");
+    const n = signed.plugins.length;
     const sig = crypto.sign(null, bytes, key);
     if (!crypto.verify(null, bytes, pub, sig)) throw new Error("the signature made does not check");
     fs.writeFileSync(path.join(here, "plugins/index.json"), bytes);
@@ -104,7 +126,7 @@ try {
     if (!crypto.verify(null, bytes, mlPub, mlSig)) throw new Error("the ML-DSA-65 signature made does not check");
     fs.writeFileSync(path.join(here, "plugins/index.json.sig"), sig.toString("base64url") + "\n");
     fs.writeFileSync(path.join(here, "plugins/index.json.mldsa.sig"), mlSig.toString("base64url") + "\n");
-    console.log(`sign-catalog: plugins/index.json (${n} plugins, ${bytes.length} bytes), plugins/index.json.sig and plugins/index.json.mldsa.sig written`);
+    console.log(`sign-catalog: plugins/index.json (${n} plugins, ${bytes.length} bytes, signed at ${issued}: ${new Date(issued * 1000).toISOString()}), plugins/index.json.sig and plugins/index.json.mldsa.sig written`);
 } catch (e) {
     console.error(`sign-catalog: ${e.message}`);
     process.exitCode = 1;
