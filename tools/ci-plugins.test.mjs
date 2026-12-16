@@ -3,7 +3,10 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { test } from "node:test";
-import { SMOKE, assetFor, changedSlugs, manifestHash, namedSlugs, signed } from "./ci-plugins.mjs";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { SMOKE, assetFor, changedSlugs, manifestHash, namedSlugs, releaseKeys, signed } from "./ci-plugins.mjs";
 
 test("the plugins of a list of changed paths", () => {
     assert.deepEqual(changedSlugs([]), []);
@@ -83,6 +86,25 @@ test("a manifest holds with both signatures and with nothing less", () => {
     assert.equal(signed(manifest, "", mlSig, pem(ed), pem(ml)), false);
     assert.equal(signed(manifest, edSig, "", pem(ed), pem(ml)), false);
     assert.equal(signed(Buffer.alloc(0), edSig, mlSig, pem(ed), pem(ml)), false);
+});
+
+test("a release's keys by its version", () => {
+    const then = ["quillo-ed25519.pem", "quillo-mldsa65.pem"];
+    const own = ["quillo-release-ed25519.pem", "quillo-release-mldsa65.pem"];
+    for (const v of ["0.8.30", "0.9.0", "0.9.3", "0.0.0", "0.9.03"]) assert.deepEqual(releaseKeys(v), then, v);
+    for (const v of ["0.9.4", "0.9.5", "0.9.10", "0.10.0", "0.10.3", "1.0.0", "2.3.1", "10.0.0"]) assert.deepEqual(releaseKeys(v), own, v);
+    for (const v of ["", "0.9", "0.9.4.1", "v0.9.4", "0.9.x", "0.9.4 ", "latest", "0.9.-1"]) assert.equal(releaseKeys(v), null, JSON.stringify(v));
+});
+
+test("the four key files are there, and no two are one key", () => {
+    const keys = join(dirname(fileURLToPath(import.meta.url)), "..", "keys");
+    const files = [...releaseKeys("0.9.3"), ...releaseKeys("0.9.4")];
+    const raw = files.map((f) => {
+        assert.ok(existsSync(join(keys, f)), f);
+        return crypto.createPublicKey(readFileSync(join(keys, f))).export({ type: "spki", format: "der" }).toString("base64");
+    });
+    assert.equal(new Set(raw).size, 4);
+    assert.deepEqual(files.map((f) => crypto.createPublicKey(readFileSync(join(keys, f))).asymmetricKeyType), ["ed25519", "ml-dsa-65", "ed25519", "ml-dsa-65"]);
 });
 
 test("the usual six are plugins of the catalog", async () => {
