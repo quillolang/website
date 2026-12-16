@@ -18,8 +18,9 @@ const EXAMPLES = new URL("../examples/", import.meta.url);
 
 // play.qwe's prefix, taken from play_pageless itself, so this test and the page agree.
 const PAGE = readFileSync(new URL("play.qwe", ROOT), "utf8");
-const PREFIX = PAGE.match(/fn play_pageless\(lines: list\) -> bool = any\(lines, \(l\) => starts_with\(l, "([^"]+)"\)\)/)?.[1];
-const pageless = (lines) => lines.some((l) => l.startsWith(PREFIX));
+const PREFIXES = [...(PAGE.match(/^fn play_pageless\(lines: list\) -> bool = .*$/m)?.[0] ?? "").matchAll(/starts_with\(l, "([^"]+)"\)/g)].map((m) => m[1]);
+const pagelessLine = (l) => PREFIXES.some((p) => l.startsWith(p));
+const pageless = (lines) => lines.some(pagelessLine);
 
 // Runs `files` in a folder of their own until quillo says it is watching (or 15 s), then
 // stops it; gives every line it wrote, stdout and stderr in one list.
@@ -62,8 +63,23 @@ const example = (slug) => ({ "main.qwe": readFileSync(new URL(`${slug}/main.qwe`
 // The examples of the language alone: no route, so no page.
 const LANGUAGE_ONLY = ["empty", "basics"];
 
-test("play.qwe's play_pageless has the prefix this test reads", () => {
-  assert.equal(PREFIX, "quillo: 0 routes listening on ");
+// Two since the playground runs the site's Quillo: 0.8.10 gave a program with nothing to answer
+// over HTTP words of its own (Quillo's FEEDBACK72.md, Q-1011), and the page read only the older.
+test("play.qwe's play_pageless has the prefixes this test reads", () => {
+  assert.deepEqual(PREFIXES, ["quillo: nothing to serve over HTTP", "quillo: 0 routes listening on "]);
+});
+
+test("each prefix is taken at a line's start only, and a line of routes is not one", () => {
+  assert.ok(pagelessLine("quillo: nothing to serve over HTTP; health and metrics listening on unix:/work/app.sock"));
+  assert.ok(pagelessLine("quillo: 0 routes listening on unix:/work/app.sock"));
+  for (const l of ["quillo: 10 routes listening on unix:/work/app.sock", "quillo: 1 route listening on unix:/work/app.sock", "", "x quillo: nothing to serve over HTTP", "quillo: nothing", "Quillo: 0 routes listening on x"]) {
+    assert.ok(!pagelessLine(l), l);
+  }
+});
+
+test("a program with a server fn and no route has no page either", async () => {
+  const lines = await run({ "main.qwe": 'server fn hi() {\n    return "hi"\n}\n' });
+  assert.ok(pageless(lines), lines.join("\n"));
 });
 
 test("the Empty example prints, and has no pages", async () => {
@@ -99,7 +115,7 @@ test("a program that fails as it loads is not taken for one with no pages: it wa
 
 test("a program of no routes that prints a lot still says it, after what it printed", async () => {
   const lines = await run({ "main.qwe": 'for i in 0..500 { print(`line ${i}`) }\n' });
-  const said = lines.findIndex((l) => l.startsWith(PREFIX));
+  const said = lines.findIndex(pagelessLine);
   assert.ok(said > lines.indexOf("line 499") && lines.indexOf("line 499") >= 0, lines.join("\n"));
 });
 
