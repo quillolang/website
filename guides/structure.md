@@ -356,7 +356,7 @@ network can reach the program.
 | `lib/*.qwer` | Rust, `use`d like a `.qwe` file | [Rust](/docs/rust/) |
 | `migrations/` | SQL files, run in order, once | `db.migrate("migrations")` ([Database](/docs/database/)) |
 | `locales/` | `en.json`, `fr.json`, ... | `translations("locales")` |
-| `public/` | Images, fonts, CSS | `route GET /assets/*path = files("public", path)` |
+| `public/` | Images, fonts, CSS | `route GET /assets/path:path = files("public", path)` |
 | `quillo.confirmed` | What each file may reach, as you confirmed it (`quillo confirm`); commit it | every start, `quillo check` ([What a program reaches](/docs/concurrency-and-reloading/#what-a-program-reaches)) |
 | `quillo.policy` | What the host or the repository holds the program to | every start ([Hosting](/docs/hosting/)) |
 | `.quillo/` | Quillo's own: built plugins, `plugins.lock`, keys; no part of a program writes it | Quillo |

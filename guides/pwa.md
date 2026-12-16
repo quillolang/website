@@ -41,7 +41,7 @@ component Menu() {
 route offline GET / = <html><head><title>Corner Shop</title></head><body><h1>Today</h1><Menu/><a href="/orders">Your orders</a></body></html>
 
 // Signing in, to try it: /in/ana. A real shop has a form and a password.
-route GET /in/:who {
+route GET /in/who:str {
     set_session({ user: who })
     db.exec("insert into orders (customer, item) values (?, ?)", who, "Bread")
     redirect("/orders")
@@ -118,8 +118,8 @@ worker is needed for that.
   An icon under 512 pixels, `display = "browser"` (a tab, which browsers do not offer to
   install) and a key no one reads (`theme_colour`) are warnings.
 - **Routes of your own win.** A route at `/manifest.webmanifest` is the manifest, and
-  Quillo adds no tags. A route that takes any path (a last `route ANY /*rest` for a 404
-  page, a React app's `route GET /*path = file("dist/index.html")`) keeps those addresses
+  Quillo adds no tags. A route that takes any path (a last `route ANY /rest:path` for a 404
+  page, a React app's `route GET /path:path = file("dist/index.html")`) keeps those addresses
   only with a real answer (a `2xx` that is not HTML, or a `3xx`): anything else there, a
   404 page, a front end's `index.html` or a guard's `401`, is Quillo's, so the app stays
   installable.
@@ -260,7 +260,7 @@ route GET /thanks {
 fn staff(r) = session().role == "staff" ? r : respond(403, "staff only")
 
 routes /staff | staff {
-    route POST /orders/:id(int)/ship = notification.send(`order-${id}`, { title: "Shipped", url: "/thanks" })
+    route POST /orders/id:int/ship = notification.send(`order-${id}`, { title: "Shipped", url: "/thanks" })
 }
 ```
 

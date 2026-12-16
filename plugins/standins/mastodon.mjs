@@ -1,8 +1,8 @@
 // A Mastodon server for the mastodon plugin's test, written from docs.joinmastodon.org: Bearer
 // tokens (401 "The access token is invalid"), POST /api/v1/statuses (JSON, Idempotency-Key, 422 with
 // { error: "Validation failed: ..." }, scheduled_at gives a ScheduledStatus, media_ids must be
-// processed), GET and DELETE /api/v1/statuses/:id, POST /api/v2/media (multipart; 200 ready, 202 for
-// video, then GET /api/v1/media/:id is 206 until done), GET /api/v1/timelines/home and tag/:hashtag
+// processed), GET and DELETE /api/v1/statuses/id:str, POST /api/v2/media (multipart; 200 ready, 202 for
+// video, then GET /api/v1/media/id:str is 206 until done), GET /api/v1/timelines/home and tag/:hashtag
 // (Link header with max_id and min_id, X-RateLimit-* headers), 429 with X-RateLimit-Reset. Status
 // length is counted with a link as 23 characters and a mention without its domain.
 //

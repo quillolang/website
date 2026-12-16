@@ -2,7 +2,7 @@
 // developers.google.com/analytics/devguides/collection/protocol/ga4 and .../reporting/data/v1: POST
 // /mp/collect?measurement_id=&api_secret= answers 204 to everything, so the stand-in records what is
 // right and counts the rest; POST /debug/mp/collect answers { validationMessages: [{ fieldPath,
-// description, validationCode }] }. POST /v1beta/properties/:id:runReport and runRealtimeReport with
+// description, validationCode }] }. POST /v1beta/properties/id:str:runReport and runRealtimeReport with
 // a service account's token (the shared OAuth stand-in), dimensionHeaders, metricHeaders with types,
 // rows of strings, rowCount, metadata, offset and limit, propertyQuota; no `rows` key when empty.
 // Errors are { error: { code, message, status } }.

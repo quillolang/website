@@ -4,7 +4,7 @@
 // and in the multiplexed stream format for a container without a TTY, raw with one), /containers/:id
 // /stats, POST .../start (204, 304 when running), .../stop (204, 304), .../restart, DELETE
 // /containers/:id (409 while running unless force), /images/json, POST /images/create (a stream of
-// JSON lines, with a 200 and an `error` line for an image that does not exist), DELETE /images/:name.
+// JSON lines, with a 200 and an `error` line for an image that does not exist), DELETE /images/name:str.
 // Errors are { message }.
 import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";

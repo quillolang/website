@@ -1,6 +1,6 @@
 // A Notion API for the notion plugin's test, written from developers.notion.com/reference: Bearer
 // auth, a required Notion-Version header, POST /v1/pages (parent, properties checked against the
-// database schema, at most 100 children), GET and PATCH /v1/pages/:id, POST /v1/databases/:id/query
+// database schema, at most 100 children), GET and PATCH /v1/pages/id:str, POST /v1/databases/id:str/query
 // (filter on select, sorts, page_size at most 100, start_cursor, has_more, next_cursor), GET and PATCH
 // /v1/blocks/:id/children, POST /v1/search. A rich text's content is at most 2000 characters. Errors
 // are { object: "error", status, code, message }, and a 429 has Retry-After. Ids must be dashed.

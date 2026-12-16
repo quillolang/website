@@ -1,6 +1,6 @@
 // A Qdrant REST API for the qdrant plugin's test, written from Qdrant's API reference and its
 // "Filtering" and "Points" pages: api-key header, answers as { result, status, time } and errors as
-// { status: { error }, time }. PUT /collections/:c (409 on a name in use), GET, DELETE, PUT
+// { status: { error }, time }. PUT /collections/c:str (409 on a name in use), GET, DELETE, PUT
 // .../index, PUT .../points (ids a u64 or UUID, vector size checked with Qdrant's message), POST
 // .../points/query with `query`, `filter` (must, should, must_not; key with match.value, match.any
 // or range; is_null), `limit`, `offset`, `with_payload`, `score_threshold`, cosine scored; POST

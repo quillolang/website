@@ -11,7 +11,7 @@ prefix and the path, for an `og:url`, a share link or an email.
 ### Examples
 
 ```quillo noexec
-route GET /posts/:id(int) = <html>
+route GET /posts/id:int = <html>
     <head><meta property="og:url" content={page_url()}/></head>
     <body><a href={page_url("/img/card.png")}>Card</a></body>
 </html>

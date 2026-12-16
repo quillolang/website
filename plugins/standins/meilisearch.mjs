@@ -1,7 +1,7 @@
 // A Meilisearch API for the meilisearch plugin's test, written from Meilisearch's API reference
 // ("Tasks", "Indexes", "Documents", "Settings", "Search", "Keys") and its tenant token guide. Every
 // write is asynchronous, as on the real server: it answers 202 with { taskUid, indexUid, status:
-// "enqueued", type, enqueuedAt }, and GET /tasks/:uid goes through enqueued and processing to
+// "enqueued", type, enqueuedAt }, and GET /tasks/uid:str goes through enqueued and processing to
 // succeeded or failed with { error: { message, code, type, link } }. Requests need a Bearer key or a
 // tenant token: an HS256 JWT signed with the key whose uid is in `apiKeyUid`, `searchRules` applied
 // to the search, `exp` honoured. Errors are { message, code, type, link } with the real codes.

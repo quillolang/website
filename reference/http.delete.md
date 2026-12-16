@@ -81,7 +81,7 @@ The URL is the first argument, so `url | http.delete` works, and `?` passes an e
 value on to the caller.
 
 ```quillo noexec
-route DELETE /items/:id {
+route DELETE /items/id:str {
     http.delete(`${upstream}/items/${id}`)?
     redirect("/items")
 }

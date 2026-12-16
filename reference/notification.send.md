@@ -21,7 +21,7 @@ notifications](/docs/pwa/).
 fn staff(r) = session().role == "staff" ? r : respond(403, "staff only")
 
 routes /staff | staff {
-    route POST /orders/:id(int)/ship {
+    route POST /orders/id:int/ship {
         let o = db.one("update orders set shipped = 1 where id = ? returning user_id", id)
         notification.send(o.user_id, { title: "Shipped", body: `Order ${id} is on its way`, url: `/orders/${id}` })
     }

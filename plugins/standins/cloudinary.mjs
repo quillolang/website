@@ -5,7 +5,7 @@
 // a=1&b=2, the secret added, SHA-1 hex, the timestamp within an hour. A bad one gets Cloudinary's
 // { error: { message } } with 401. Answers hold public_id, version, signature (SHA-1 of
 // public_id=..&version=.. + secret), width, height, format, bytes and secure_url.
-// GET /v1_1/:cloud/resources/image/upload takes basic auth, prefix, max_results and next_cursor.
+// GET /v1_1/cloud:str/resources/image/upload takes basic auth, prefix, max_results and next_cursor.
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 

@@ -1,5 +1,5 @@
 // Microsoft Graph for the microsoft_graph plugin's test, written from Microsoft's documentation:
-// "Get access without a user" (POST /:tenant/oauth2/v2.0/token, grant_type=client_credentials, scope
+// "Get access without a user" (POST /tenant:str/oauth2/v2.0/token, grant_type=client_credentials, scope
 // ending in /.default, AADSTS errors), "Paging" (@odata.nextLink as a full address), "Throttling"
 // (429 with Retry-After, given once), sendMail (202), messages, calendarView (Prefer: outlook.timezone),
 // events, driveItem path addressing, /content with a 302 to a short-lived address, where an

@@ -67,7 +67,7 @@ Each with a one-line repro, for the next FEEDBACK report:
 - No builtin says whether a file exists: `exists("data/x")` is an unknown name.
 - A query field named after a keyword cannot be bound: `route GET /due ? { in: str }`.
 - A route variable hides a function of the same name without a warning: `? { currency: str } = currency(currency)`.
-- A path piece cannot be a parameter with a suffix: `route GET /og/:id(int).png`.
+- A path piece cannot be a parameter with a suffix: `route GET /og/id:int.png`.
 - `.error` on a value that is not an error is a runtime 500 that `quillo check` does not see.
 - An HTML `respond(...)` gets the prefetch script added, an email preview too.
 - `\f` is not a string escape: `"a\fb"` gives "unknown escape `\f` in string".

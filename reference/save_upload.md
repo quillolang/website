@@ -32,7 +32,7 @@ route POST /avatar {
     redirect(`/${path}`)
 }
 
-route GET /uploads/:name = file(`uploads/${name}`)
+route GET /uploads/name:str = file(`uploads/${name}`)
 ```
 
 Several files from one input with `multiple`, and a text field beside them:

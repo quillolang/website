@@ -47,7 +47,7 @@ route POST /photos {
     redirect(`/thumbs/${id}.webp`)
 }
 
-route GET /thumbs/:name = files("thumbs", name)
+route GET /thumbs/name:str = files("thumbs", name)
 ```
 
 A source that cannot be decoded is an error value, and nothing is written:

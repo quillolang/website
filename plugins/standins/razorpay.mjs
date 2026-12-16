@@ -1,9 +1,9 @@
 // A Razorpay API for the razorpay plugin's test, written from razorpay.com/docs/api (Orders, Payments,
 // Refunds) and the errors reference: HTTP Basic with the key pair, POST /orders (amount at least 100
 // paise, receipt up to 40 characters), GET /orders with count (at most 100), skip and receipt,
-// GET /orders/:id/payments, GET /payments, POST /payments/:id/capture (the amount must be the amount
-// authorized, and only once), POST /payments/:id/refund (amount optional: the rest), GET /refunds/:id
-// and GET /payments/:id/refunds. Errors are { error: { code, description, source, step, reason,
+// GET /orders/id:str/payments, GET /payments, POST /payments/id:str/capture (the amount must be the amount
+// authorized, and only once), POST /payments/id:str/refund (amount optional: the rest), GET /refunds/id:str
+// and GET /payments/id:str/refunds. Errors are { error: { code, description, source, step, reason,
 // metadata, field } }. `pay_seed` waits authorized on `order_seed`, as if a customer had paid;
 // `pay_captured` is captured. A first read of order_busy gets a 429.
 //

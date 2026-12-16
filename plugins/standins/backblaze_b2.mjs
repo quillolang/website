@@ -8,7 +8,7 @@
 // last at the minimum size), b2_finish_large_file (partSha1Array checked), b2_cancel_large_file,
 // b2_list_unfinished_large_files, b2_list_file_names (prefix, delimiter, startFileName,
 // maxFileCount, nextFileName), b2_list_file_versions, b2_hide_file, b2_delete_file_version,
-// b2_get_download_authorization, GET /file/:bucket/:name with Authorization in a header or the query,
+// b2_get_download_authorization, GET /file/bucket:str/name:str with Authorization in a header or the query,
 // Range, x-bz-content-sha1 (`none` for large files), and { status, code, message } errors.
 // corrupt.txt is served with a SHA-1 that does not match. /_expire, /_auths and /_stuck are the test's.
 //

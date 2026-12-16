@@ -2,11 +2,11 @@
 // reference and its "Generating authentication signatures" page: every request is checked as
 // Pusher checks it (auth_key known, auth_version 1.0, auth_timestamp within 600 s, body_md5 of the
 // body, auth_signature = HMAC-SHA256 hex of "METHOD\nPATH\nsorted query" with the app's secret),
-// with Pusher's error texts and codes; POST /apps/:id/events (1 to 100 channels, names and 10 KB
-// data checked, socket_id, info), POST /apps/:id/batch_events (at most 10), GET /apps/:id/channels
-// (filter_by_prefix, info=user_count for presence only), GET /apps/:id/channels/:name (occupied,
-// user_count, subscription_count), GET /apps/:id/channels/:name/users (presence only) and
-// POST /apps/:id/users/:id/terminate_connections. Some channels have subscribers already, as if
+// with Pusher's error texts and codes; POST /apps/id:str/events (1 to 100 channels, names and 10 KB
+// data checked, socket_id, info), POST /apps/id:str/batch_events (at most 10), GET /apps/id:str/channels
+// (filter_by_prefix, info=user_count for presence only), GET /apps/id:str/channels/name:str (occupied,
+// user_count, subscription_count), GET /apps/id:str/channels/name:str/users (presence only) and
+// POST /apps/id:str/users/id:str/terminate_connections. Some channels have subscribers already, as if
 // browsers were on them.
 //
 //   start({ port }) -> { env: { PUSHER_APP_ID, PUSHER_KEY, PUSHER_SECRET, PUSHER_HOST }, close(), check() }

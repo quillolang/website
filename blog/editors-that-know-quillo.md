@@ -24,7 +24,7 @@ quillo dap
 
 - **Breakpoints** on statements, in any file the program loads, with conditions, hit counts and logpoints.
 - **Runtime errors stop where they happen,** with the variables as they were: the mistakes that would have made a route answer 500.
-- **Frames are what you wrote:** a function, a view, a component, or a route such as `GET /notes/:id`.
+- **Frames are what you wrote:** a function, a view, a component, or a route such as `GET /notes/id:str`.
 - **The debug console** runs code in the stopped frame, assignments included.
 
 When the program stops, all of it stops, so no other request runs Quillo code while you look. Views are not cached and nothing is compiled to machine code while debugging, so every breakpoint stops where you expect.

@@ -3,7 +3,7 @@
 // per_page, links.pages.next, meta.total; more than 200 per page is capped), RateLimit-Limit,
 // -Remaining and -Reset on every answer, a 429 { id: "too_many_requests" } when asked for, droplets
 // (POST gives links.actions with the create action; addresses appear only once it completed), tag
-// filter, droplet actions, GET /v2/actions/:id going in-progress then completed or errored, domains,
+// filter, droplet actions, GET /v2/actions/id:str going in-progress then completed or errored, domains,
 // records with type and name filters (the filter's name is the whole name), Spaces keys.
 //
 //   start({ port }) -> { env: { DIGITALOCEAN_API_URL, DIGITALOCEAN_TOKEN }, close(), check() }

@@ -8,7 +8,7 @@ The plan at the end of last year was modest: an interpreter that reads a `.qwe` 
 
 ```quillo
 route GET / = <h1>Hello from Quillo</h1>
-route GET /hello/:name = <p>Hello, {name}</p>
+route GET /hello/name:str = <p>Hello, {name}</p>
 ```
 
 ```sh

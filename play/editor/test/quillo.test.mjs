@@ -27,8 +27,8 @@ function tokens(src) {
 const styles = (src) => tokens(src).out.map(([s, t]) => `${s}:${t}`);
 
 test("a route, its method and path, and markup with an expression", () => {
-  assert.deepEqual(styles("route GET /todos/:id = <h1>Hi {name}</h1>"), [
-    "keyword:route", "keyword:GET", "url:/todos/:id", "operator:=",
+  assert.deepEqual(styles("route GET /todos/id:str = <h1>Hi {name}</h1>"), [
+    "keyword:route", "keyword:GET", "url:/todos/id:str", "operator:=",
     "tagName:<h1", "angleBracket:>", "content:Hi ", "brace:{", "variableName:name", "brace:}",
     "tagName:</h1", "angleBracket:>",
   ]);
@@ -38,8 +38,8 @@ test("a route with no method and mount", () => {
   assert.deepEqual(styles("route /about = page()"), ["keyword:route", "url:/about", "operator:=", "function:page", "brace:(", "brace:)"]);
   assert.deepEqual(styles("mount /admin = admin"), ["keyword:mount", "url:/admin", "operator:=", "variableName:admin"]);
   // A wildcard's `/*` is the path, not a comment's start.
-  const { out, state } = tokens("route ANY /*rest = not_found(request.path)\nlet x = 1");
-  assert.deepEqual(out.slice(0, 3).map(([s, t]) => `${s}:${t}`), ["keyword:route", "keyword:ANY", "url:/*rest"]);
+  const { out, state } = tokens("route ANY /rest:path = not_found(request.path)\nlet x = 1");
+  assert.deepEqual(out.slice(0, 3).map(([s, t]) => `${s}:${t}`), ["keyword:route", "keyword:ANY", "url:/rest:path"]);
   assert.equal(state.comment, null);
   assert.equal(out.at(-1)[0], "number");
 });

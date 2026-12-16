@@ -6,7 +6,9 @@ group: Dates
 
 Whether a value is text the `date` module accepts: a date `"YYYY-MM-DD"` that is a real
 day, or a date-time `"YYYY-MM-DDTHH:MM:SS"` with an offset (`Z`, `+01:00`). With
-`"date"` as the second argument only a date counts, with `"date-time"` only a date-time.
+`"date"` as the second argument only a date counts, with `"date-time"` only a date-time,
+and with `"time"` *(since 0.9.4)* a time of day as `date.at` takes it, `HH:MM` or
+`HH:MM:SS`, which is what an `<input type="time">` sends.
 Any other value, `null` and numbers included, gives `false`; nothing here is an error.
 Check text from a page with it before the arithmetic functions, which stop with a
 runtime error on anything else; or give the field the type `date`, which refuses bad
@@ -18,12 +20,14 @@ text and date-times in a record, an annotation and a query.
 print(date.valid("2026-10-27"), date.valid("2026-10-27T14:30:00Z"), date.valid("2026-02-30"))
 print(date.valid("2026-10-27T14:30:00Z", "date"), date.valid("2026-10-27", "date-time"))
 print(date.valid(42), date.valid(null), date.valid(""))
+print(date.valid("14:30", "time"), date.valid("14:30:05", "time"), date.valid("25:99", "time"), date.valid("14:30"))
 ```
 
 ```output
 true true false
 false false
 false false false
+true true false false
 ```
 
 ### Edge cases
@@ -52,15 +56,15 @@ true true
 
 ### Errors
 
-The value never fails. The second argument must be `"date"`, `"date-time"` or
+The value never fails. The second argument must be `"date"`, `"date-time"`, `"time"` or
 `null`: anything else is a runtime error.
 
 ```quillo error
-print(date.valid("2026-10-27", "time"))
+print(date.valid("2026-10-27", "week"))
 ```
 
 ```output
-line 1: `date.valid` takes "date" or "date-time" as argument 2, got "time"
+line 1: `date.valid` takes "date", "date-time" or "time" as argument 2, got "week"
 ```
 
 ### Chaining

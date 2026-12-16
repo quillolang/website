@@ -5,7 +5,7 @@ group: HTTP client
 ### What it does
 
 Fetches a URL with GET and gives the answer as a map `{ status, ok, headers, trailers,
-cookies, body, json }`: `ok` is true for a 2xx status, `headers` and `trailers` have
+cookies, body, json, tls }`: `ok` is true for a 2xx status, `headers` and `trailers` have
 their names in lower case (`trailers` holds HTTP/2 or HTTP/3 trailing headers sent after
 the body), `body`
 is the text (bytes that are not UTF-8 replaced; a body longer than 64 MiB is an error
@@ -18,7 +18,11 @@ for HTTP/3 over QUIC), `redirects` (0 to 20; 5 unless given),
 `public_only`, `cache` (seconds, up to a day), `timeout` (seconds, up to 300), `ca` (a
 PEM file of the certificate authorities to trust instead of the usual public ones, or
 `"system"` for the machine's own), and `cert` with `key` (PEM files: a client
-certificate to present, as some banks' and governments' APIs ask). Every HTTP status
+certificate to present, as some banks' and governments' APIs ask), and *(since 0.9.4)*
+`tls_min` (`"1.3"` offers TLS 1.3 alone) with `post_quantum` (`"require"` offers
+post-quantum key exchange alone). The answer's `tls` *(since 0.9.4)* is what its
+connection settled on, `{ version, group, cipher }`, or `null` over plain `http://`.
+Every HTTP status
 is an answer; an answer that cannot be had at all is an error value.
 
 ### Examples
@@ -166,7 +170,7 @@ print(http.get("http://127.0.0.1:9/", {}, { timout: 5 }))
 ```
 
 ```output
-line 1: `http.get`: unknown option `timout` (the options are redirects, public_only, cache, timeout, ca, cert, key, save, max_bytes, http)
+line 1: `http.get`: unknown option `timout` (the options are redirects, public_only, cache, timeout, ca, cert, key, save, max_bytes, http, tls_min, post_quantum)
 ```
 
 ```quillo error
@@ -192,7 +196,7 @@ so `.json` and `.body` follow the call, and `?` in a route turns an error value 
 the request's answer.
 
 ```quillo noexec
-route GET /weather/:city {
+route GET /weather/city:str {
     let r = http.get(`https://api.example.com/weather?q=${url_encode(city)}`, {}, { timeout: 5 })?
     r.json.temperature
 }

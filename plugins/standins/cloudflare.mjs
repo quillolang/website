@@ -2,7 +2,7 @@
 // tokens, the { success, errors: [{ code, message }], messages, result, result_info } envelope,
 // /zones?name=, /zones/:id/dns_records (page, per_page, total_pages; type, name, content filters;
 // POST, PATCH, DELETE; content checked for A records, code 9005), /zones/:id/purge_cache (at most 30
-// files), /accounts/:a/storage/kv/namespaces/:ns: PUT and GET /values/:key (a raw body, not the
+// files), /accounts/:a/storage/kv/namespaces/:ns: PUT and GET /values/key:str (a raw body, not the
 // envelope; expiration_ttl at least 60; a missing key 404 with code 10009), PUT /bulk, GET /keys with
 // a cursor in result_info. /edge-error acts as an HTML 502 from the edge, /rate-me as a 429.
 //

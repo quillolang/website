@@ -25,7 +25,7 @@ false
 ```
 
 ```quillo noexec
-route POST /rooms/:id/end {
+route POST /rooms/id:str/end {
     media.close(`room:${id}`)
     redirect("/rooms")
 }

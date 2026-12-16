@@ -1,6 +1,6 @@
 // An Adyen Checkout API (v71) for the adyen plugin's test, written from docs.adyen.com's Checkout
 // API reference: X-API-Key, POST /sessions (merchantAccount, amount, reference, returnUrl required),
-// GET /sessions/:id?sessionResult=, POST /payments with resultCode Authorised, Refused (a 200, with
+// GET /sessions/id:str?sessionResult=, POST /payments with resultCode Authorised, Refused (a 200, with
 // refusalReason) or RedirectShopper (with `action`), POST /payments/details, and the modifications
 // /payments/:psp/captures, refunds, cancels, reversals, each answering 201 with status "received"
 // and paymentPspReference. Idempotency-Key gives back the first answer with a transaction, and a

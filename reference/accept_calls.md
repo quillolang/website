@@ -89,7 +89,7 @@ server fn refund(account: int, cents: int) for ["shop"] {
 // shop.qwe
 service billing = "billing.qwe" { auth: { key: env("SHOP_KEY"), as: "shop" } }
 
-route POST /orders/:id/refund {
+route POST /orders/id:str/refund {
     let r = billing.refund(int(id), 1200) ?? reply 502 "Billing refused the refund"
     <p>Refunded {r.refunded} cents to account {r.account}, as {r.by}</p>
 }

@@ -43,7 +43,7 @@ service payments = "payments.qwe"
 
 route POST /charge = payments.later.charge(request.json.ref)
 
-route GET /charge/:id {
+route GET /charge/id:str {
     let s = later.status(id)
     if s == null {
         return respond(404, "no such charge")

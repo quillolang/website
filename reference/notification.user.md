@@ -22,7 +22,7 @@ route GET /thanks {
 fn staff(r) = session().role == "staff" ? r : respond(403, "staff only")
 
 routes /staff | staff {
-    route POST /orders/:id(int)/ship = notification.send(`order-${id}`, { title: "Shipped", url: "/thanks" })
+    route POST /orders/id:int/ship = notification.send(`order-${id}`, { title: "Shipped", url: "/thanks" })
 }
 ```
 

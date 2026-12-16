@@ -718,7 +718,9 @@ seconds before a write fails as a conflict.
 - TLS is required for a server on another machine, with its certificate and name
   checked (`sslmode=verify-full`); on this machine it is used when the server offers it.
   A hosted database with a CA of its own (Amazon RDS, Cloud SQL) names it with
-  `?sslrootcert=/path/ca.pem`. See [TLS to the database](/docs/standard-library/#tls-to-the-database).
+  `?sslrootcert=/path/ca.pem`. `?tls_min=1.3` holds the link to TLS 1.3 and
+  `?post_quantum=require` to post-quantum key exchange *(since 0.9.4)*; under `--secure` a
+  link is on TLS 1.3 unless its URL says `tls_min=1.2`. See [TLS to the database](/docs/standard-library/#tls-to-the-database).
 
 #### MySQL and MariaDB
 
@@ -749,7 +751,9 @@ seconds before a write fails as a conflict.
   pool's are in use (`?pool_max=N` in the URL allows more) `` *(since 0.8.9: it waited on a
   thread with no limit, taking the threads other requests needed)*.
 - TLS is required for a server on another machine, as for PostgreSQL; `?ssl_ca=` names a
-  CA of its own.
+  CA of its own, and `?tls_min=1.3` holds the link to TLS 1.3 *(since 0.9.4;
+  `post_quantum=require` is refused here, as no server says which key exchange a link
+  settled on)*.
 - Built in by default as the `mysql` feature; `cargo build --no-default-features`
   leaves it out.
 

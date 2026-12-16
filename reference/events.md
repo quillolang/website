@@ -21,7 +21,7 @@ or `receive`. See
 ### Examples
 
 ```quillo noexec
-route GET /jobs/:id/progress = events((send) => {
+route GET /jobs/id:str/progress = events((send) => {
     for step in range(10) {
         work(id, step)
         send({ done: step + 1, of: 10 }, "progress")   // a value, and an event name

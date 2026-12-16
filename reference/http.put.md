@@ -82,7 +82,7 @@ The URL is the first argument. In a route, `?` passes an error value on as the
 request's answer.
 
 ```quillo noexec
-route PUT /users/:id { json: { name: str } } {
+route PUT /users/id:str { json: { name: str } } {
     http.put(`${upstream}/users/${id}`, { name })?
     { ok: true }
 }

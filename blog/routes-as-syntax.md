@@ -13,14 +13,14 @@ The question Quillo starts from is simple: what if the parts every web program h
 In most frameworks a route is a function call made at start-up, and the path is a string the framework parses later. Typos in it are found when someone visits the page.
 
 ```quillo
-route GET /hello/:name = <h1>Hello, {name}</h1>
+route GET /hello/name:str = <h1>Hello, {name}</h1>
 ```
 
 Here the route is a statement of the program, like a function. `:name` is a variable the body can use, and the checker knows it is there. A route can name a type, and a path that does not fit is simply not this route:
 
 ```quillo
-route GET /orders/:id(int) = show_order(id)
-route GET /orders/:id = respond(404, "no such order")
+route GET /orders/id:int = show_order(id)
+route GET /orders/id:str = respond(404, "no such order")
 ```
 
 ### Why it matters

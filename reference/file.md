@@ -8,7 +8,7 @@ A response that sends a file from the program's folder, for a route to answer wi
 `route GET /report = file("exports/report.pdf")`. It serves the one file it is given,
 whatever its name, so a path from the visitor goes to [files](/docs/reference/files/)
 instead, which does not serve `.env`, `.git/`, the program's own files or a database:
-`route GET /assets/*path = files("public", path)`. The content type comes from the
+`route GET /assets/path:path = files("public", path)`. The content type comes from the
 extension, the response carries an `ETag` and `Last-Modified`, and a browser that asks
 with a current copy gets a `304` with no body. A file that is not there, a folder, or a
 path with `..` or starting at `/` gives a `404` response, not an error. The options map
@@ -26,8 +26,8 @@ static host serves it (`index.html`, `/about` for `about.html`, `404.html`), see
 ```quillo noexec
 route GET /report = file("exports/report.pdf")
 route GET /favicon.svg = file("public/favicon.svg", { cache: "30d" })
-route GET /assets/*path = files("public", path)                  // a path from the visitor
-route GET /build/*path = files("dist", path, { cache: "1y" })     // names that change with content
+route GET /assets/path:path = files("public", path)                  // a path from the visitor
+route GET /build/path:path = files("dist", path, { cache: "1y" })     // names that change with content
 ```
 
 The value can be looked at like any response: its status, headers and body.

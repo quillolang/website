@@ -587,7 +587,7 @@ Some calls need not hold up the request: a receipt to send, a report to make.
 `.later` keeps the call and makes it in the background:
 
 ```quillo
-route POST /orders/:id(int)/paid {
+route POST /orders/id:int/paid {
     billing.later.invoice(`order ${id}`, 1200)    // the call's id, at once
     redirect(`/orders/${id}`)
 }

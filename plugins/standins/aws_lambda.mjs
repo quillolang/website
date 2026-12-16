@@ -1,10 +1,10 @@
 // AWS Lambda's Invoke API for the aws_lambda plugin's test, written from the Lambda API Reference:
-// POST /2015-03-31/functions/:name/invocations with Signature V4 (service lambda),
+// POST /2015-03-31/functions/name:str/invocations with Signature V4 (service lambda),
 // X-Amz-Invocation-Type RequestResponse (200), Event (202, x-amzn-RequestId) or DryRun (204),
 // X-Amz-Log-Type Tail (X-Amz-Log-Result, base64), X-Amz-Client-Context (base64 JSON), Qualifier,
 // X-Amz-Function-Error: Unhandled with { errorMessage, errorType, stackTrace } as the payload, 404
 // ResourceNotFoundException with x-amzn-ErrorType, 429 TooManyRequestsException with Retry-After;
-// GET /2015-03-31/functions/ (MaxItems, Marker, NextMarker), GET /2015-03-31/functions/:name.
+// GET /2015-03-31/functions/ (MaxItems, Marker, NextMarker), GET /2015-03-31/functions/name:str.
 //
 //   start({ port }) -> { env: { LAMBDA_API_URL, AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY }, close(), check() }
 import { createServer } from "node:http";

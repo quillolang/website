@@ -26,7 +26,7 @@ view Teapot(id: int) {
     return <article><h1>Teapot {id}</h1></article>
 }
 
-route GET /teapots/:id(int) = <Layout title="Teapots"><Teapot id={id}/></Layout>
+route GET /teapots/id:int = <Layout title="Teapots"><Teapot id={id}/></Layout>
 ```
 
 `/teapots/2` is sent with `<title>Teapot 2 · Shop</title>`, the layout's description, and

@@ -28,7 +28,7 @@ component App() {
     </div>
 }
 
-route GET /*rest = <html><body><App/></body></html>       // every path renders on the server
+route GET /rest:path = <html><body><App/></body></html>       // every path renders on the server
 ```
 
 ```quillo noexec

@@ -22,7 +22,7 @@ pub fn brightness(path: &str) -> Result<f64, String> {
 ```quillo
 use "imaging.qwer"
 
-route GET /photos/:name = { brightness: brightness(`photos/${name}.jpg`)? }
+route GET /photos/name:str = { brightness: brightness(`photos/${name}.jpg`)? }
 ```
 
 A `.qwer` file is Rust. Its top-level `pub fn`s become the program's functions, its dependencies are listed at the top, and Quillo builds it.

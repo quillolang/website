@@ -5,7 +5,7 @@ group: Files and processes
 ### What it does
 
 A folder of files served as a static host serves it, for a route to answer with:
-`route GET /*path = files("site", path)`. The first argument is the folder, under the
+`route GET /path:path = files("site", path)`. The first argument is the folder, under the
 program's folder; the second is the path asked for, as the route's rest parameter gives
 it. A folder's `index.html` answers for the folder (`/` and `/docs/`), a path with no
 extension finds the file with `.html` added (`/about` is `about.html`), a folder named
@@ -27,9 +27,9 @@ be served there. In a route, `files()` serves what it is asked for: `a.txt/` is
 ### Examples
 
 ```quillo noexec
-route GET /*path = files("site", path)
-route GET /docs/*path = files("manual", path, { cache: "1h" })
-route GET /app/*path = files("dist", path, { index: "home.htm", extensions: ["htm"], not_found: null })
+route GET /path:path = files("site", path)
+route GET /docs/path:path = files("manual", path, { cache: "1h" })
+route GET /app/path:path = files("dist", path, { index: "home.htm", extensions: ["htm"], not_found: null })
 ```
 
 Outside a request it can be looked at like any response:
@@ -151,7 +151,7 @@ line 1: `files`'s index is a file name, got 3
 It answers a route, with the rest of the path given to it:
 
 ```quillo noexec
-route GET /*path = path | (p) => files("public", p)
+route GET /path:path = path | (p) => files("public", p)
 ```
 
 ### See also

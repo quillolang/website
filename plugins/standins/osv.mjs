@@ -2,7 +2,7 @@
 // ({ package: { name, ecosystem } or { purl }, version, commit, page_token }; version in both the
 // purl and the body is a 400, as is a package with no ecosystem; results paged with next_page_token),
 // POST /v1/querybatch (at most 1000; each result holds only { id, modified }, with its own
-// next_page_token), GET /v1/vulns/:id (404 { code: 5, message: "Bug not found." }). Its records keep
+// next_page_token), GET /v1/vulns/id:str (404 { code: 5, message: "Bug not found." }). Its records keep
 // the OSV schema: affected[].package, ranges with events, versions, severity, database_specific. A
 // query matches by the record's listed version strings or the stand-in's small `hits` table, since
 // the real server's own version evaluation is not what the test is about.

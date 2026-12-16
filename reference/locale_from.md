@@ -33,7 +33,7 @@ route GET / {
     </main>
 }
 
-route GET /settings/lang/:code {
+route GET /settings/lang/code:str {
     set_cookie("locale", code, { max_age: "1y" })  // the choice, kept for the next visit
     redirect("/")
 }

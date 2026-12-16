@@ -108,7 +108,7 @@ print(("select count(*) as n from todos" | db.one).n)
 ```
 
 ```quillo noexec
-route GET /todos/:id {
+route GET /todos/id:str {
     let todo = db.one("select * from todos where id = ?", id) ?? reply 404 "No such todo"
     todo
 }

@@ -81,7 +81,7 @@ line 1: `http.patch`: `timeout` is seconds, more than 0 and up to 300, got 0
 The URL is the first argument; `?` passes an error value on.
 
 ```quillo noexec
-route POST /users/:id/promote {
+route POST /users/id:str/promote {
     http.patch(`${upstream}/users/${id}`, { role: "admin" })?
     redirect(`/users/${id}`)
 }

@@ -1,5 +1,5 @@
 // BigQuery's REST API for the bigquery plugin's test, written from Google's reference: jobs.query
-// (POST /bigquery/v2/projects/:p/queries), jobs.getQueryResults (GET .../queries/:job with timeoutMs,
+// (POST /bigquery/v2/projects/p:str/queries), jobs.getQueryResults (GET .../queries/:job with timeoutMs,
 // pageToken), jobs.get, tabledata.insertAll and tables.list, with token auth from the shared OAuth
 // stand-in. jobs.query answers { jobComplete: false, jobReference } for a job that takes a while,
 // { jobComplete, schema: { fields }, rows: [{ f: [{ v }] }], totalRows, pageToken, totalBytesProcessed }

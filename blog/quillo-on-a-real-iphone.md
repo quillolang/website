@@ -15,7 +15,7 @@ There is no second framework, no bridge language and no rewrite. The Quillo runt
 ```quillo
 route GET /notes = <NoteList notes={load_notes()}/>
 
-route GET /notes/:id(int) = match load_note(id) {
+route GET /notes/id:int = match load_note(id) {
     null => respond(404, "No such note")
     n => <NoteView n={n}/>
 }

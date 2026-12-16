@@ -283,7 +283,29 @@ once that count says nobody is left out. Outbound connections (`http.get`, calls
 services, PostgreSQL and MySQL over TLS) offer the hybrid first too.
 
 Behind a proxy, the visitor's handshake is the proxy's: check there that it offers
-`X25519MLKEM768`; `request.tls` is `null`, because Quillo does not see it.
+`X25519MLKEM768`; `request.tls` is `null`, because Quillo does not see it. The floor is
+the proxy's to hold too: `--tls-min` and `--post-quantum` say nothing of a handshake
+Quillo never sees. In [limer](https://github.com/limer-sh/limer) (built from its `main`
+of 2026-12-16 or later) a site's own block says it, and `limer validate` checks that a
+client could still connect:
+
+```
+example.com {
+    tls {
+        protocols tls1.3
+        curves x25519mlkem768
+    }
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+On the way out *(since 0.9.4)*, an `http.*` call takes `tls_min: "1.3"` and
+`post_quantum: "require"`, its answer says what its connection settled on (`tls`), a
+database URL takes the same two words (`?tls_min=1.3`, and `post_quantum=require` for
+PostgreSQL), and under
+`--secure` every call out and every database link is on TLS 1.3 unless it says
+`tls_min: "1.2"` itself. See [HTTP client](/docs/#http-client) and
+[TLS to the database](/docs/standard-library/#tls-to-the-database).
 [Cryptography](/docs/#cryptography) in the guide lists every door, what it uses and
 where it stands.
 
@@ -394,6 +416,32 @@ cut off and said in the log, before `TimeoutStopSec=75` would. Services started 
 `--split` stop after the app, once its requests are answered, though systemd signals every
 process of the unit.
 
+#### A restart that refuses no connection
+
+*(since 0.9.4)* Between a stop and the next start nothing listens on the port, so a proxy
+in front answers 503 for as long as the program takes to start. A socket unit beside the
+service's holds the port across the restart: connections made meanwhile wait in the
+socket's queue, and the new start answers them. `/etc/systemd/system/app.socket`:
+
+```
+[Socket]
+ListenStream=127.0.0.1:8080
+ListenStream=[::1]:8080
+
+[Install]
+WantedBy=sockets.target
+```
+
+with `Requires=app.socket` and `After=app.socket` in the service's `[Unit]`, and the same
+address in its `ExecStart` (`quillo run main.qwe --port 8080`). `systemctl enable --now
+app.socket`, then `systemctl restart app.service` as before. Quillo takes the socket
+systemd hands it as its listener, for each instance of `--instances` and over HTTPS too,
+and says so at the start: `quillo: listening on the socket systemd handed over,
+127.0.0.1:8080 (and [::1]:8080)`. The socket's address must be the start's, or the start
+is refused with both named. Measured behind limer with its defaults: 176 answers of 503
+and 502 for one restart without the socket unit, none with it, the slowest request as
+long as the start. [Stopping and health](/docs/#stopping-and-health) in the guide has the rest.
+
 ### In a container
 
 A Dockerfile that builds `quillo` from its source, then runs the program in a small image
@@ -437,9 +485,9 @@ about 170 MB, most of it Debian; `quillo` needs only the C library from it.
   all files at once (`rsync -a --delay-updates`), so it does not load half of them. Global variables start
   afresh; sessions, being signed cookies, stay valid.
 - **A new `quillo`.** Replace the binary and restart the service. Requests in progress
-  finish first; new ones are refused for the moment it takes to start again (there is no
-  handing the port from one process to the next). With several servers behind a load
-  balancer, restart them one at a time. A new `quillo` whose glue changed (the
+  finish first; new ones are refused for the moment it takes to start again, unless a
+  socket unit holds the port meanwhile *(since 0.9.4, see [A restart that refuses no
+  connection](#a-restart-that-refuses-no-connection))*. With several servers behind a load balancer, restart them one at a time. A new `quillo` whose glue changed (the
   libraries' names carry its version) loads none of the libraries an older one built:
   run `quillo build main.qwe` with the new binary as part of the deploy that brings it,
   and deploy `.quillo/` again. Under `--no-build` the server says which file was `built
@@ -456,7 +504,12 @@ about 170 MB, most of it Debian; `quillo` needs only the C library from it.
   The record follows the cache's contents, so a `cp -a` of a release keeps it; one no
   root build has touched for 180 days is removed by the next, so rebuild a release that
   old. A `.quillo` or `.quillo/client` link that leads out of the program's folder is
-  refused, and a build replaces only a folder the cache made.
+  refused, and a build replaces only a folder the cache made. The build asks each `GET`
+  route with no parameter in its path for its page, as a visitor with no cookie would,
+  and keeps the bundle of what each page rendered *(since 0.9.4)*, so the first visit
+  after a start compiles nothing; it therefore runs those routes' code once, with the
+  program's `.env` and database (`route writes GET` routes are not asked, and
+  `--no-pages` asks none).
 - **What a restart keeps.** The database, `quillo-system.db` beside the program, and
   sessions (with `QUILLO_SECRET`). Global variables, channels and what is cached in
   memory start empty.
@@ -525,7 +578,7 @@ are, with the options of `quillo run` (`--port`, `--host`, `--log`): a folder's
 `/docs/`, the folder's `404.html` for a miss (sent `no-cache`), and no file whose name
 starts with a dot (but `.well-known/`), no program source and no SQLite database,
 whatever its name. A file asked for with a `/` after it (`/about/`) is moved to its path
-without one (`301`), when it would be served there. Inside a program, `route GET /*path
+without one (`301`), when it would be served there. Inside a program, `route GET /path:path
 = files("site", path)` does the same beside its other routes, but serves `/about/` as
 `/about`, since a program's URLs are its own. Each file goes out as it is on disk, with
 its `ETag`, `Last-Modified`, ranges and gzip.

@@ -3,8 +3,8 @@
 // payload.summary, source and severity required on trigger), 202 { status: "success", message:
 // "Event processed", dedup_key }, 400 { status: "invalid event", message, errors }, 429; POST
 // /v2/change/enqueue. REST API: `Authorization: Token token=...`, the versioned Accept header,
-// /incidents with limit, offset, more and statuses[], GET and PUT /incidents/:id (a From header
-// required), POST /incidents/:id/notes; errors as { error: { message, code, errors } }.
+// /incidents with limit, offset, more and statuses[], GET and PUT /incidents/id:str (a From header
+// required), POST /incidents/id:str/notes; errors as { error: { message, code, errors } }.
 //
 //   start({ port }) -> { env: { PAGERDUTY_EVENTS_URL, PAGERDUTY_API_URL, PAGERDUTY_ROUTING_KEY, PAGERDUTY_API_TOKEN, PAGERDUTY_FROM }, close(), check() }
 import { createServer } from "node:http";

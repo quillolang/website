@@ -1,8 +1,8 @@
 // A Paddle Billing API for the paddle plugin's test, written from developer.paddle.com's reference:
 // Bearer key, the { data, meta: { request_id, pagination: { per_page, next, has_more,
 // estimated_total } } } envelope, /prices, /transactions and /subscriptions with `after` paging
-// (per_page at most 200), whole next links, POST /subscriptions/:id/cancel, pause, resume,
-// PATCH /subscriptions/:id needing proration_billing_mode with items, and errors as { error: { type,
+// (per_page at most 200), whole next links, POST /subscriptions/id:str/cancel, pause, resume,
+// PATCH /subscriptions/id:str needing proration_billing_mode with items, and errors as { error: { type,
 // code, detail, documentation_url, errors: [{ field, message }] }, meta }. Unit prices are text in
 // the lowest denomination. A transaction is draft without a customer and address, ready with them.
 // A first read of pri_busy gets a 429 with Retry-After.

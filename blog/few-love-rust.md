@@ -26,7 +26,7 @@ Some work wants Rust itself: decoding images, a parser, a crate that has no equa
 ```quillo
 use "imaging.qwer"
 
-route GET /photos/:name = { brightness: brightness(`photos/${name}.jpg`)? }
+route GET /photos/name:str = { brightness: brightness(`photos/${name}.jpg`)? }
 ```
 
 Its `pub fn`s are the program's functions, its dependencies are listed at the top, and a Rust `Result` comes back as a value or an error value, so `?` and `??` work on it.

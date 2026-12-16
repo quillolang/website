@@ -164,7 +164,7 @@ function tokenCode(stream, state) {
   if (stream.sol()) state.route = 0;
   if (stream.eatSpace()) return null;
   if (stream.sol() && stream.match(/^#!.*/)) return "meta";
-  // A route's path, before comments: `route GET /todos/:id`, `mount /admin`, `route ANY /*rest`.
+  // A route's path, before comments: `route GET /todos/id:str`, `mount /admin`, `route ANY /rest:path`.
   if (state.route !== 0 && stream.match(/^\/[^\s{=?|]*/)) {
     state.route = 0;
     state.last = true;

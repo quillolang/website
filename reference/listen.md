@@ -16,7 +16,7 @@ from there. It gives `null`.
 ### Examples
 
 ```quillo noexec
-route GET /jobs/:id/progress = events((send) => {
+route GET /jobs/id:str/progress = events((send) => {
     for step in range(10) {
         work(id, step)
         send({ done: step + 1, of: 10 }, "progress")
@@ -34,7 +34,7 @@ With named events, the function takes the name second. The route sends prices, t
 `close` that the component answers by setting the state its `listen` stands on:
 
 ```quillo noexec
-route GET /prices/:symbol = events((send) => {
+route GET /prices/symbol:str = events((send) => {
     for _ in range(60) {                        // a minute of prices
         send({ last: last_price(symbol) }, "price")
         sleep(1000)

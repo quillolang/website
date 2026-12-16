@@ -1,6 +1,6 @@
 // Neo4j's HTTP API for the neo4j plugin's test, written from the "HTTP API" manual: POST
-// /db/:db/tx/commit, POST /db/:db/tx (201 with a Location header, `commit` and transaction.expires),
-// POST /db/:db/tx/:id, POST /db/:db/tx/:id/commit and DELETE /db/:db/tx/:id, basic auth, and answers
+// /db/:db/tx/commit, POST /db/db:str/tx (201 with a Location header, `commit` and transaction.expires),
+// POST /db/db:str/tx/id:str, POST /db/db:str/tx/id:str/commit and DELETE /db/db:str/tx/id:str, basic auth, and answers
 // as { results: [{ columns, data: [{ row, meta }], stats }], errors: [{ code, message }] } with a
 // 200 even when the statement failed, the transaction then rolled back. Unknown databases,
 // wrong passwords and missing parameters give the real codes. A very small
