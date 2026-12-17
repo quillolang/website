@@ -126,6 +126,47 @@ always made, on what the state holds then: three quick clicks on a button whose 
 calls `save()` and then does `likes += 1` count three, and two uploads at once that each
 do `busy += 1`, wait for the upload, and `busy -= 1` end at 0.
 
+The rule counts calls, not what each is for. Two functions that set the same states with
+answers take those states from each other: a loop of polls, and a new run that takes over.
+
+```quillo
+fn poll(g) {
+    let r = log(session, next)
+    if g != gen { return null }
+    next = r.next
+    if r.gone { session = "" }
+    run_after(700, () => poll(g))
+}
+fn run() {
+    let r = start()
+    gen += 1
+    session = r.session
+    next = r.next
+}
+```
+
+Each poll's call claims `next` and `session`, so a poll begun while `start()` is on its way
+takes them from `run`: `gen` moves on (a fold) and `session` stays the old run's, the page on
+a run that has ended. The poll's own guard does not help: the claim was made before it, and
+it counts whether or not the set is made in the end. Where the program itself says which
+answer counts, as `gen` does here, hand each answer to a helper. An answer handed to a helper
+as an argument is a plain value there, and its sets are always made:
+
+```quillo
+fn took(r) {
+    gen += 1
+    session = r.session
+    next = r.next
+}
+fn run() {
+    took(start())
+}
+```
+
+Do the same for the loop (`fn heard(g, r)` with the guard and the sets, `poll` calling
+`heard(g, log(session, next))`): then no call takes a state from another, and the guards
+decide.
+
 ### Errors are values
 
 A call that cannot be made (the connection drops, the server is down, the server fails)
