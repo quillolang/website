@@ -54,7 +54,9 @@ cookies the program sets are kept in `.quillo/cookies.json` in the app's storage
 back with each request. It keeps them as a browser does, by name, path and domain (the
 longer path sent first), and one set with no `Path` at the folder of the request that
 set it. Sessions are signed with a key the app makes once and keeps in
-its storage, so a person stays signed in from one launch to the next. `request.ip` is
+its storage, so a person stays signed in from one launch to the next. The key and the
+cookies stay out of the phone's backups *(since 0.9.5)*: a phone restored from one has the
+program's data, its database included, and the person signs in again. `request.ip` is
 `"app"`. Jobs, ticks and calls made `later` reach the program with no connection.
 
 What differs from a browser, then:
@@ -79,7 +81,8 @@ What differs from a browser, then:
 - The app needs no exception for plain HTTP: the iOS app has no App Transport Security
   exception for local networking, and the Android app allows no cleartext traffic.
 - Safari's and Chrome's inspectors work as before; the page's address is
-  `quillo://app/...` or `https://quillo.localhost/...`.
+  `quillo://app/...` or `https://quillo.localhost/...`. Safari's opens a simulator build and
+  a plain `--device` one, not an App Store build or one made with `--release` *(since 0.9.5)*.
 
 The runtime is the same code on both systems; only the app around it differs:
 
@@ -108,7 +111,7 @@ env.SHOP_URL = "https://shop.example.com"   # what env("SHOP_URL") gives on the 
 A bad value stops the build and says what is wrong. The icon becomes an asset catalog on
 iOS, and launcher and adaptive icons at every density on Android. The same file makes the
 site installable from a browser *(since 0.8.7)*, with one name and one icon: the web reads
-`name`, `icon` and its own keys, and leaves `id`, `version`, `build`, `site` and `env` to
+`name`, `icon` and its own keys, and leaves `id`, `version`, `build`, `site`, `bundle` and `env` to
 the phone builds (see [Installable apps, offline pages and notifications](/docs/pwa/)).
 
 **`env.NAME = "value"`** lines are what `env("NAME")` gives on the phone. A phone has no
@@ -118,7 +121,9 @@ public: anyone can unzip an app and read everything in it, so put addresses here
 secrets.
 
 **`site`** is an https address with no path. Pages of that origin stay in the app's web
-view, and `window.quilloNative` answers them as it answers the program's pages. The
+view, and `window.quilloNative` answers them as it answers the program's pages. The program's
+own routes are not theirs to call: they answer the program's pages, on both systems
+*(since 0.9.5 on iOS)*. The
 bundled program still starts first, and can link or redirect there. An app that is only
 a website in a frame is turned down by Apple's App Review (guideline 4.2), so give the
 app something of its own.
@@ -149,6 +154,16 @@ databases, `uploads/`, and a subfolder that is a program of its own. A folder wh
 starts with `_` goes in on both. The build prints what it left out, and when that
 includes a `.env` it says so: "a .env is the server's: put public values in app.toml as
 env.NAME".
+
+A private key in the folder stops the build *(since 0.9.5)*, before anything is copied:
+anyone who installs an app can read every file in it, and on Android any app on the same
+phone can. The build names each file it takes for a key, by what it holds (PEM, DER,
+PKCS#12, a Java keystore, a cloud account's JSON with a `private_key`) or by its name
+(`*.key`, `*.p12`, `id_ed25519`, `credentials.json` and the like). Keep such files outside
+the folder; one that everyone may have goes in by its name in app.toml,
+`bundle = ["certs/ca.pem"]`. An `env.NAME` whose name says SECRET, PASSWORD, TOKEN or PRIVATE
+is said at the build, and goes in.
+
 The scripts are in [mobile/](https://github.com/quillolang/quillo/tree/main/mobile) in
 Quillo's repository; its README says how to install what they need.
 
@@ -161,15 +176,15 @@ on it:
 xcrun simctl launch booted org.quillolang.app \
   --eval "location.href='/new'" --eval "document.querySelector('button').click()"
 
-# Android
-adb shell am start -n org.quillolang.app/.MainActivity \
-  --es eval "\"location.href='/new'\"" --es eval2 "base64:$(base64 < steps.js)"
+# Android, a debug build
+mobile/android/launch.sh org.quillolang.app "location.href='/new'" "$(cat steps.js)"
 ```
 
 An Android emulator can also be tapped (`adb shell input tap x y`), so a test can answer
 the system's permission prompts; the iOS simulator's prompts cannot be answered from the
-command line. Android takes these scripts in debug builds only, since other apps on a phone
-could otherwise start the app with a script of their own.
+command line. Android takes these scripts in debug builds only, and only with a token
+that `launch.sh` writes into the app's own files through adb *(since 0.9.5)*, since other
+apps on a phone could otherwise start the app with a script of their own.
 
 ### On your own iPhone
 
@@ -194,6 +209,7 @@ mobile/ios/build.sh path/to/program --device --run
 
 ```sh
 mobile/ios/build.sh path/to/program --archive       # an .ipa for App Store Connect
+mobile/ios/build.sh path/to/program --release       # for a phone, closed to Safari's inspector
 mobile/android/build.sh path/to/program --release   # a signed APK and an App Bundle for Google Play
 ```
 

@@ -87,7 +87,11 @@ error: `load` waits on the server, so <Bad> can only call it from an event handl
 
 Functions that call the server need nothing either. A helper that calls `add_note` twice
 is written as if the calls simply returned; the compiler awaits them, and every function
-that calls that helper, all the way up:
+that calls that helper, all the way up. A component's functions may be written in any order,
+one calling another below it *(since 0.9.5)*; a `let` or a `state` is still written above the
+functions that read it. `5.double()` is `double(5)` and waits as it does *(since 0.9.5)*;
+where the value may have a method of that name of its own (a map, one of the page's
+objects), `quillo check` says to write `double(x)`:
 
 ```quillo
 fn add_twice(text: str) {
@@ -166,6 +170,11 @@ fn run() {
 Do the same for the loop (`fn heard(g, r)` with the guard and the sets, `poll` calling
 `heard(g, log(session, next))`): then no call takes a state from another, and the guards
 decide.
+
+Under `--watch` the browser's console says it where it happens, once for each two functions
+*(since 0.9.5)*: `` quillo: `session = …` in `run` (main.qwe:12) was not made: `poll` made a
+call since, and the latest call wins ``. The same function called again says nothing, nor
+does a plain set made since.
 
 ### Errors are values
 
