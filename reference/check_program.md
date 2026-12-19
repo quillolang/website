@@ -65,7 +65,7 @@ print(check_program("p.qwe", { "p.qwe": "use \".env\"\n" }) | map((d) => d.messa
 ```output
 ["error 1: `len`'s `x` must be str | list | map | html | null, got int", "error 2: unknown name `nope` (did you mean `now`?)", "warning 3: `upper` hides the builtin `upper`: the program's own is used everywhere, so pick another name"]
 2
-[{ file: "nope.qwe", line: 0, severity: "error", message: "cannot read file: No such file or directory (os error 2)" }]
+[{ file: "nope.qwe", line: 0, severity: "error", message: "cannot read file: no such file" }]
 [{ file: "plugins/p.qwe", line: 1, severity: "error", message: "path must stay inside the program's folder: ../secret.qwe" }]
 err("check_program: path must stay inside the program's folder: ../main.qwe")
 err("check_program: path must stay inside the program's folder: ../y.qwe")

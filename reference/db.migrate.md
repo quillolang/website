@@ -40,7 +40,9 @@ print(db.query("select name from _quillo_migrations order by name") | map((r) =>
   ignored.
 - Files sort by name as text, so `10_x.sql` comes before `2_x.sql`: pad the numbers.
 - The name is the key: a renamed file runs again. A recorded file whose text changed
-  later is not run again; a warning is printed on the server's log instead.
+  later is not run again; a warning is printed on the server's log instead. So it is for a
+  file that runs after one whose name comes later (a branch's `005_five.sql`, merged once
+  `006_six.sql` had run), as a new database runs the two the other way round *(since 0.9.6)*.
 - A file may hold several statements, and no `begin` or `commit` of its own. A
   trigger's, function's or procedure's body (`begin ... end`, `$$ ... $$`), a `do` block
   and `begin atomic` are one statement with the rest, not a transaction begun by hand.

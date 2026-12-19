@@ -47,7 +47,15 @@ app runs before every page sends them that way, a page's own `fetch` with a body
 included; a form with a file (iOS) or any form that posts (Android) is sent through the
 bridge, and the page then goes to its answer, as after an ordinary post and redirect.
 The program sees none of this: routes, `request`, sessions, uploads, `server fn`s, live
-data and channels work as they do on a server.
+data and channels work as they do on a server. A form whose `@submit` prevents it is not
+sent, and an image, a style sheet or a script whose route redirects to another address of the
+program is what that address gives, as in a browser *(both since 0.9.6)*.
+
+The program's `quillo.policy` goes into the app and holds it *(since 0.9.6: no phone app read
+it)*: its hosts, effects and limits apply, a body over its `max_body` is a 413, and a policy
+that cannot be read stops the start. Try the program with `quillo run` first, which holds it
+to the same file. A request that computes for 5 s is named in the app's log, and is ended
+where the policy has a `max_compute`.
 
 The web view keeps no cookies for the app's own address, so the app keeps them: the
 cookies the program sets are kept in `.quillo/cookies.json` in the app's storage and sent

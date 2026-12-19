@@ -49,6 +49,11 @@ component Share(link: str) {
   what they are (`eval` and the rest), the program's load refuses.
 - A name the page lacks (a library's `<script>` left out) gives the error value `js:
   L.map is not defined on this page`; a value that is `undefined` reads as `null`.
+- A loop over what the page gives as a list reads its items *(since 0.9.6; before, index and
+  element pairs)*: `for row in js("document.querySelectorAll", ".row") { row.classList.add("on") }`.
+- As `js` gives `null` while the server renders, using what it gives in the component's own
+  body, outside a handler, `@mount` or an `if` that asks for it, is an error in `quillo check`
+  *(since 0.9.6: each request of the page was a 500)*.
 - A class called without `new` (`js("Chart", el)`) stops with `Chart is a class: make
   one with Chart.new(...) (or js_new("Chart", ...))`.
 - One rule for what waits: a call of the page's that gives a Promise is waited for in an

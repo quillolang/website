@@ -86,7 +86,7 @@ print(date.parse(20261027))
 ```
 
 ```output
-line 1: `date.parse` expects a str as argument 1, got int
+line 1: `date.parse` expects a str as argument 1, got int 20261027
 ```
 
 ### Chaining

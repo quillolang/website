@@ -47,7 +47,7 @@ print(money.minor_units(null))
 ```
 
 ```output
-line 1: `money.minor_units` expects a currency code (a str) as argument 1, got null null
+line 1: `money.minor_units` expects a currency code (a str) as argument 1, got null
 ```
 
 ```quillo

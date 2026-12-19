@@ -36,6 +36,8 @@ component Toast(text, on_close) {
 - A toast removed by hand before its time is not closed a second time: its timer went
   with it.
 - `0` or less is as soon as the browser can, after what the handler is doing now.
+- The time may be of any length *(since 0.9.6: one over 2,147,483,647 ms, 24.8 days, ran at
+  once, as a browser's own timer takes it)*. The page must stay open for it all the same.
 - A function that waits (a `server fn`, `js(...)` giving a Promise) may be given: its
   error goes to the console, as an event handler's does.
 - From a handler, the timer belongs to the handler's component only if it is started

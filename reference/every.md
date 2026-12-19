@@ -56,6 +56,9 @@ component Saved() {
 - A tick's function may call a `server fn` or `notify`; an error in it is written to
   the console and the next tick still runs. A tab in the background is slowed by the
   browser to once a second at most. Under one millisecond is taken as one.
+- In a component the time may be of any length *(since 0.9.6: one over 2,147,483,647 ms,
+  24.8 days, ran hundreds of times a second, as a browser's own timer takes it as none)*.
+  On the server it always could.
 - While the server renders the component it does nothing and gives `null`; the browser
   starts the timer when it resumes the component, which loads its bundle as soon as
   the page is idle, since it runs by itself.

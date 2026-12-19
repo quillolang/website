@@ -55,7 +55,7 @@ print(date.ms(1793111400000))
 ```
 
 ```output
-line 1: `date.ms` expects a date or a date-time as argument 1, got int
+line 1: `date.ms` expects a date or a date-time as argument 1, got int 1793111400000
 ```
 
 ### Chaining

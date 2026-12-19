@@ -376,9 +376,16 @@ db.migrate()
   sorted by name as text: pad the numbers (`002`, not `2`), since `10_x.sql` sorts
   before `2_x.sql`. A file renamed is a new file, and runs again.
 - A file that fails is rolled back and stops the program from starting, with the file's
-  name and the database's message.
+  name, the failed statement with its line *(since 0.9.6)* and the database's message.
 - A recorded file whose text changed afterwards gets a warning, not a second run: add a
-  new file to change the schema again.
+  new file to change the schema again. So does a file that runs after one whose name comes
+  later (a branch's `005_five.sql`, merged once `006_six.sql` had run), as a new database
+  runs the two the other way round *(since 0.9.6)*.
+- **Past 2038:** keep `now()` in a `bigint`, as [tables](#tables) does for an `int` field.
+  Seconds since 1970 in a 32-bit `int` (PostgreSQL, MySQL, MariaDB) are refused from 19
+  January 2038, as `now()` already is. MySQL's `timestamp` ends on that day too, and
+  MariaDB's, since 11.5, in 2106: use `datetime` there. PostgreSQL's `timestamptz` and
+  SQLite's `integer` have no such end.
 - Servers that start together take turns (an advisory lock on PostgreSQL, a named lock
   on MySQL, an immediate transaction on SQLite), so each file still runs once.
 - MySQL commits a schema change at once, so a file that fails part way keeps what it did

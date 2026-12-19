@@ -33,7 +33,8 @@ component Search() {
 - It waits a moment, not a frame: the page is updated, not yet painted. For a frame,
   `js("requestAnimationFrame", f)`.
 - Outside a handler (in a component's code, at the top of a program) there is nothing to
-  wait for, and it gives `null` at once.
+  wait for, and it gives `null` at once. In a component's own statement `quillo check` says
+  so *(since 0.9.6)*: write `run_after(0, () => { ... })` around what needs the page.
 
 ### Errors
 

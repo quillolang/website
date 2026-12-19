@@ -31,6 +31,8 @@ true
 - Time in a component's state is read once: `let started = now()` stays as it was,
   since values are not re-read; a clock is a state that `every` sets.
 - Day arithmetic is plain: a day is `24 * 60 * 60 * 1000`.
+- It is 64-bit, so it is as right after 19 January 2038 as before it. Kept in a database, it
+  needs a `bigint` column: see [past 2038](/docs/database/).
 
 ```quillo
 let a = now()

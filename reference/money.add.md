@@ -74,7 +74,7 @@ print(money.add(money.of(1, "USD"), null))
 ```
 
 ```output
-line 1: `money.add` expects money ({ amount, currency }) as argument 2, got null null
+line 1: `money.add` expects money ({ amount, currency }) as argument 2, got null
 ```
 
 ```quillo error
