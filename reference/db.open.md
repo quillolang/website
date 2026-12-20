@@ -14,7 +14,8 @@ giving a target for each tenant, is a database per tenant (see
 [db.tenants](/docs/reference/db.tenants/)). The options map takes `replicas`, a list of
 URLs that take a PostgreSQL or MySQL database's pure reads: a `select` that calls a
 function that may write (`nextval`, or one made with `create function`) goes to the
-primary.
+primary. `raw: true` reads `json` and `decimal` columns in the database's own forms, as
+before 0.9.7.
 
 ### Examples
 
@@ -127,4 +128,4 @@ null
 
 ### See also
 
-[db.connect](/docs/reference/db.connect/), [db.migrate](/docs/reference/db.migrate/), [db.exec](/docs/reference/db.exec/), [db.query](/docs/reference/db.query/), [db.tenants](/docs/reference/db.tenants/), [unwrap](/docs/reference/unwrap/)
+[db.connect](/docs/reference/db.connect/), [db.switch](/docs/reference/db.switch/), [db.migrate](/docs/reference/db.migrate/), [db.exec](/docs/reference/db.exec/), [db.query](/docs/reference/db.query/), [db.tenants](/docs/reference/db.tenants/), [unwrap](/docs/reference/unwrap/)

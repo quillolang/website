@@ -9,7 +9,9 @@ functions, called on it: `analytics.query(...)`, `analytics.exec(...)`, `one`,
 `transaction`, `migrate`, `tenants`, `tenant_exists` and `sql_name`. Any kind works, a SQLite file
 or a server URL, with `replicas` in the options as for `db.open`. It has its own
 transactions and migrations. The same target again is the same connection, not a new
-pool, so a route may call it; a failure to open is an error value.
+pool, so a route may call it; a failure to open is an error value. One the program always
+has is better declared, `database analytics = env("ANALYTICS_URL")` *(since 0.9.7)*: see
+[Several databases](/docs/database/#several-databases).
 
 ### Examples
 
@@ -145,4 +147,4 @@ print("select total from sales" | analytics.query | map((r) => r.total))
 
 ### See also
 
-[db.open](/docs/reference/db.open/), [db.sql_name](/docs/reference/db.sql_name/), [db.atomic](/docs/reference/db.atomic/), [db.shards](/docs/reference/db.shards/), [db.migrate](/docs/reference/db.migrate/), [join_on](/docs/reference/join_on/)
+[db.open](/docs/reference/db.open/), [db.switch](/docs/reference/db.switch/), [db.sql_name](/docs/reference/db.sql_name/), [db.atomic](/docs/reference/db.atomic/), [db.shards](/docs/reference/db.shards/), [db.migrate](/docs/reference/db.migrate/), [join_on](/docs/reference/join_on/)

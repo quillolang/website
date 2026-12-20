@@ -91,7 +91,8 @@ cannot call it.
 Keep them out of the program's files: in the service manager's environment file, or the
 container platform's secrets. `quillo run` also reads a `.env` beside the program (or the file
 `quillo run main.qwe --env-file prod.env` names), handy on your own machine; a variable the environment has wins over it,
-so a `.env` left on a server cannot override production's. Only a `.env` that is not
+so a `.env` left on a server cannot override production's. Under `--reload` and `--watch` a change of
+the file loads the program again with its new values *(since 0.9.7)*. Only a `.env` that is not
 there is nothing: one that cannot be read, is not UTF-8, or is a link to nothing stops
 the start with exit 2, saying where and the ways out (save it as UTF-8, remove it, or
 give `--env-file /dev/null`). A line that is not `KEY=value` is skipped and said at the

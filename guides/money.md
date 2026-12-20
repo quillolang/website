@@ -78,7 +78,8 @@ that is not one.
 
 SQLite has no decimal type, so the ledger keeps whole cents in integers, which SQL can
 add up exactly. (A `money` or `decimal(12, 2)` column there keeps 15 digits, and the log
-says so when the table is made.) PostgreSQL's `numeric` and MySQL's `decimal` come back as decimals
+says so when the table is made; a `decimal(12, 2)` reads with its two decimals *(since
+0.9.7)*.) PostgreSQL's `numeric` and MySQL's `decimal` come back as decimals
 instead, with their scale.
 
 ```sql

@@ -60,7 +60,7 @@ print(db.query("select id from t where a = ?", null), db.query("select id from t
 ```
 
 ```output
-[{ id: 1, a: "x", flag: true, price: 12.5m }, { id: 2, a: null, flag: false, price: null }]
+[{ id: 1, a: "x", flag: true, price: 12.50m }, { id: 2, a: null, flag: false, price: null }]
 [{ id: 1, n: 1 }]
 err("db: the query has 1 parameter, got 2")
 err("db: no value for `:id`: the map is empty")
