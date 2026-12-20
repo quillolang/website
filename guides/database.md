@@ -381,6 +381,14 @@ db.migrate()
   new file to change the schema again. So does a file that runs after one whose name comes
   later (a branch's `005_five.sql`, merged once `006_six.sql` had run), as a new database
   runs the two the other way round *(since 0.9.6)*.
+- A file may set the place its tables go (`set search_path`, as each file `pg_dump` writes
+  does, or MySQL's `use`), and is recorded where the others are *(since 0.9.8: such a file
+  failed, whatever it held)*.
+- Each file starts with a fresh session on PostgreSQL and MySQL: nothing one sets
+  (`search_path`, a role, a variable, a temporary table) reaches the next, so a file that
+  needs a setting sets it *(since 0.9.8: it reached the files applied in the same start, and
+  not those of a later one)*. On SQLite, whose one connection is the program's, a `pragma`
+  stays.
 - **Past 2038:** keep `now()` in a `bigint`, as [tables](#tables) does for an `int` field.
   Seconds since 1970 in a 32-bit `int` (PostgreSQL, MySQL, MariaDB) are refused from 19
   January 2038, as `now()` already is. MySQL's `timestamp` ends on that day too, and
@@ -785,6 +793,11 @@ seconds before a write fails as a conflict.
   minute, and `inactive_connection_ttl` (seconds) sets that *(since 0.8.9: the driver
   closed every connection handed back past ten idle ones, so a busy program opened
   thousands a second and ran out of ports)*.
+- `use other` holds for the rest of its own `db.exec` (`use other; insert ...`) or for the
+  transaction it is in, and the next statement is in the URL's database again. Alone and
+  outside a transaction it is refused, as it would do nothing *(since 0.9.8: it stayed on
+  that connection, and another request then asked the other database)*. For a second
+  database, name it (`select * from other.t`) or open it with `db.connect`.
 - A transaction waits up to 30 s for a connection when all of the pool's are in use,
   holding no thread meanwhile, then gets `` no MySQL connection free after 30 s: all the
   pool's are in use (`?pool_max=N` in the URL allows more) `` *(since 0.8.9: it waited on a

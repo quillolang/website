@@ -69,6 +69,9 @@ print(db.query("select * from todos"))
   a connection of their own, reset after them, as a `do` block does, in `db.query` too
   *(since 0.8.9: `update pg_settings` was not seen, and those functions ran on the shared
   connection)*.
+- On MySQL, `use other` outside a transaction is an error when nothing follows it in the
+  text, as the next statement is in the URL's database again *(since 0.9.8)*: name the
+  database (`other.t`), or open it with [db.connect](/docs/reference/db.connect/).
 
 ```quillo
 db.open("app.db")
