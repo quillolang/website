@@ -78,8 +78,16 @@ What differs from a browser, then:
   program is on the device, so its pages open offline anyway), and `notification.ask`
   says `"unsupported"` for now (see [Installable apps, offline pages and
   notifications](/docs/pwa/)).
-- A `stream` or `events` route's answer reaches the page whole, when it ends, not as it
-  is made. Live data and channels, which go through the bridge, are not affected.
+- A `stream` or `events` route's answer reaches the page as it is made *(since 0.9.9: it
+  came whole, when it ended, and one that never ends never came)*. The program waits for a
+  page that reads slower, with no more than 256 KB waiting, and other requests go on
+  meanwhile; a stream sent inside `db.transaction` on SQLite holds the program, so it waits
+  a second at most and then ends. A page that leaves ends its streams. A large file is no
+  longer held in memory whole (the app on an iPhone simulator peaked at 24 MB while it played
+  a 12 MB video), and a video moves to any point. On Android a script's `fetch` and an `EventSource` get each part at once; a
+  page, an image or an `XMLHttpRequest` is handed on 2 KB at a time, as Android's web view
+  does, so the last of a part, up to that much, waits for what follows it. Live data and
+  channels go through the bridge, as before.
 - The program never answers `304` *(since 0.9.0)*: a file, or a route's own `etag`, that
   the web view already holds is sent whole, as nothing is on a network for a `304` to
   save, and `If-None-Match` and `If-Modified-Since` do not reach the program. A route's
@@ -411,7 +419,14 @@ whose time passed runs once, not once per missed run, and then keeps its schedul
 **Android** lets the app keep running behind the home screen: the program goes on
 answering and a job every minute went on running while the app was away. The system can
 still stop the process later to save memory or battery; the program starts again from
-its database when the app is opened.
+its database when the app is opened. Android may also end only the web view's own process,
+for its memory: the app stays open and shows the page again, with its history, as iOS does
+*(since 0.9.9: the app closed)*. What a page held only in its script is gone, as after a
+reload. A page that ends it three times in a minute is shown as a plain page that says so,
+and not opened again by itself.
+
+Neither app wakes while nothing happens *(since 0.9.9: each looked for a message for its
+page once a second)*: each sleeps until the program has one.
 
 Work that must happen while the app is closed needs the system's own means (background
 tasks, push notifications), which the runtime does not offer yet.
