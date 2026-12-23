@@ -27,7 +27,7 @@ print(int(dec("12.50")), int(true), int(false))
 - Text with a decimal point is not an int: `int("3.0")` is an error; convert with
   `float` first when that is wanted. `"1e3"`, `"0x0A"`, `"1_000"` and `""` are errors
   too, in the browser as on the server.
-- It is looser than a route's `int`: `:id(int)`, and a typed field of a query or a
+- It is looser than a route's `int`: `id:int`, and a typed field of a query or a
   form, take an optional `-` and digits with no leading `0` (`05`, `+5` and ` 5` are not
   one), so a page has one address. A field taken as `str` and checked by hand takes the
   pattern's rule with `re.test(s, "^(0|-?[1-9][0-9]*)$")` before `int(s)`.

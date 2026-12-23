@@ -376,7 +376,7 @@ described that way only.
   only where every route requires them; the path template is named as the first route
   names it (`/users/{id}`), its parameter a `oneOf` of the routes' types; and
   `x-quillo-at` is a list of the places in the source.
-- **A rest parameter** (`/files/*path`) is `/files/{path}`, with
+- **A rest parameter** (`/files/rest:path`) is `/files/{rest}`, with
   `"x-quillo-rest": true` and the description "the rest of the path, slashes
   included". An OpenAPI template matches one segment, so a gateway that reads the
   document routes the rest itself.

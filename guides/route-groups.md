@@ -31,7 +31,7 @@ routes /teams/team:int {
 }
 ```
 
-A typed parameter in the prefix (`:team(int)`) is matched and converted as in a route
+A typed parameter in the prefix (`team:int`) is matched and converted as in a route
 line, and a value that does not fit lets matching go on to the next route, so
 `/teams/abc` can still be answered by a later `route GET /teams/slug:str`.
 

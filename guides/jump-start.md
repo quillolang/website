@@ -37,7 +37,7 @@ Key parts:
 - `route POST /books { form: { title: str, author: str } }` validates form fields automatically (missing fields get `400`) and binds them as variables. Cross-site form posts are rejected with `403` by default ([`allow_cross_site`](/docs/reference/allow_cross_site/)).
 - `env("ADMIN_PASSWORD") ?? reply 503 "..."` uses `??` to short-circuit if the env var is missing; `crypto.equal` compares secrets in constant time.
 - `set_session({ admin: true })` writes a signed cookie (set `QUILLO_SECRET` in production); `routes /admin | admin_only { ... }` prefixes every route inside with `/admin` and runs `admin_only` before each one ([Route groups](/docs/route-groups/)).
-- `:id(int)` matches digits only and binds `id` as an `int`.
+- `id:int` matches digits only and binds `id` as an `int`.
 
 ### lib/books.qwe
 
@@ -117,7 +117,7 @@ nav { display: flex; gap: 16px; padding: 12px 24px; background: #f4f1ea; }
 |---|---|---|
 | `route` | `route GET / { ... }` | [Routes](/docs/routes/) |
 | `GET`, `POST` | the methods: open a page, send a form | [Routes](/docs/routes/) |
-| `/` | the home page's path; `/admin`, `/books/:id(int)/delete` | [Routes](/docs/routes/) |
+| `/` | the home page's path; `/admin`, `/books/id:int/delete` | [Routes](/docs/routes/) |
 | `routes` | the `/admin` group and its middleware | [Route groups](/docs/routes/#route-groups), [the guide](/docs/route-groups/) |
 | `use` | `use lib/books` | [Files of a program](/docs/standard-library/#files-of-a-program) |
 | `import` | `import ui/page use Page` | [What a file sees](/docs/structure/#what-a-file-sees) |

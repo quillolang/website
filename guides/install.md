@@ -192,17 +192,18 @@ them is installed by hand, and none needs a library from the system:
 | Real time | `wtransport`, `quinn`, `h3`, `h3-quinn` for WebTransport and HTTP/3 (QUIC) |
 | The rest | `image`, `pulldown-cmark` (Markdown), `argon2` and `sha2` (passwords, hashes), `serde_json`, `flate2`, `libmimalloc-sys` (the allocator) |
 
-Three of them are features, on by default, that a smaller build can leave out:
+Four of them are features, on by default, that a smaller build can leave out:
 
 | Feature | Brings | Without it |
 |---|---|---|
+| `postgres` | PostgreSQL for `db` *(since 0.9.7; always in before)* | SQLite and MySQL still work |
 | `mysql` | MySQL and MariaDB for `db` | SQLite and PostgreSQL still work |
 | `jit` | compiled numbers (Cranelift) | arithmetic runs in the interpreter, with the same answers |
 | `realtime` | WebTransport and HTTP/3 (QUIC) | pages use a WebSocket, HTTP/3 disabled |
 
 ```sh
 # For example, without MySQL and WebTransport:
-cargo build --release --no-default-features --features jit
+cargo build --release --no-default-features --features jit,postgres
 ```
 
 One more, `app`, is off by default: `cargo build --release --features app` adds
