@@ -1,6 +1,6 @@
 # Installing
 
-One binary: download a prebuilt [release](https://github.com/quillolang/quillo/releases) or install from source with Cargo (Rust 1.94+ and a C compiler).
+One binary: download a prebuilt [release](https://github.com/quillolang/quillo/releases) or install from source with Cargo (Rust 1.97+ and a C compiler).
 
 ```sh
 # Install from source & scaffold your first app
@@ -30,15 +30,15 @@ started from one, it took 0.7 s longer each time on a company laptop. `quillo` s
 about 10 ms on Windows itself; on a managed machine, security software that looks at each
 program as it starts can add a second or more, which your IT can lift for its folder.
 
-Unpack it and put `quillo` on your `PATH`. The Linux builds of 0.9.11 are linked against
+Unpack it and put `quillo` on your `PATH`. The Linux builds of 0.9.12 are linked against
 glibc 2.17, and start on CentOS 7, CloudLinux 7 and 8, AlmaLinux 8 and anything newer (see
 [Shared hosting](/docs/shared-hosting/)); 0.6.0's needed glibc 2.35 or later. They are built without `quillo app`
 (desktop windows): build from source with `--features app` for that. Beside each
 archive is a `.sha256` that checks the download:
 
 ```sh
-shasum -a 256 -c quillo-v0.9.11-aarch64-apple-darwin.tar.gz.sha256    # macOS
-sha256sum -c quillo-v0.9.11-x86_64-unknown-linux-gnu.tar.gz.sha256     # Linux
+shasum -a 256 -c quillo-v0.9.12-aarch64-apple-darwin.tar.gz.sha256    # macOS
+sha256sum -c quillo-v0.9.12-x86_64-unknown-linux-gnu.tar.gz.sha256     # Linux
 ```
 
 That says the download is whole. Who made it is said by the release's signed list
@@ -76,10 +76,10 @@ The rest of this page is for building it yourself.
 
 | | Needed for | How to get it |
 |---|---|---|
-| **Rust 1.94 or later** | building Quillo | [rustup.rs](https://rustup.rs), then `rustup update stable` to stay current |
+| **Rust 1.97 or later** | building Quillo | [rustup.rs](https://rustup.rs), then `rustup update stable` to stay current |
 | **A C compiler** | building: a few dependencies compile C (the bundled SQLite, `aws-lc`, `ring`, mimalloc) | macOS: Xcode's command line tools. Linux: gcc or clang. Windows: Visual Studio's C++ build tools |
 | **git** | getting the source | [git-scm.com](https://git-scm.com), or your package manager |
-| **About 1 GB of disk** | Cargo's compiled dependencies, kept in `target/` to make the next build fast. Quillo itself is a binary of 20 to 25 MB; the tests take about 6 GB more | `target/` can be deleted once `quillo` is installed |
+| **About 1 GB of disk** | Cargo's compiled dependencies, kept in `target/` to make the next build fast. Quillo itself is a binary of about 40 MB; the tests take about 6 GB more | `target/` can be deleted once `quillo` is installed |
 
 ### Check your machine
 
@@ -126,7 +126,7 @@ sh scripts/doctor.sh --build
 ### Linux
 
 The C compiler and git, from your distribution, then Rust from rustup (a distribution's
-own Rust is often older than 1.94):
+own Rust is often older than 1.97):
 
 ```sh
 sudo apt-get install build-essential git curl    # Debian, Ubuntu
