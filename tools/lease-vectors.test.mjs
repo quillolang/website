@@ -2,7 +2,7 @@
 // way a vendor's license server would make them: with Node's own Ed25519 and JSON, and no code
 // of Quillo's. `node --test tools/lease-vectors.test.mjs`. (Quillo's FEEDBACK121, Q-1953.)
 //
-// The closed vault crate holds the same two leases in a test of its own, so the page, the
+// The closed vault crate holds the same two answers in a test of its own, so the page, the
 // vault and an independent writer agree on the bytes, or one of the two tests fails.
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -11,10 +11,9 @@ import { test } from "node:test";
 
 const guide = fs.readFileSync(new URL("../guides/paid-packages.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
 
-// The order the guide gives, written out here a second time on purpose: the test fails when the
+// The fields the guide names, written out here a second time on purpose: the test fails when the
 // page and this list part ways.
-const ORDER = ["format", "lease_id", "license_hash", "vendor", "product", "kind", "version_range", "limits", "machine", "issued", "expires", "grace_secs", "on_refusal", "key_share"];
-const LIMITS = ["seats", "tier", "max_pages", "max_components"];
+const FIELDS = ["lease_id", "license_hash", "vendor", "product", "kind", "version_range", "limits", "machine", "issued", "expires", "grace_secs", "on_refusal", "key_share"];
 
 // A section of the guide: from its heading to the next heading of the same or a higher level.
 function section(title) {
@@ -44,17 +43,8 @@ function row(text, label) {
     return line.split("|")[2].trim().replace(/^`|`$/g, "");
 }
 
-// What a server signs: the fourteen fields in order, the four limits always there.
-function signedBytes(lease) {
-    const out = {};
-    for (const k of ORDER) {
-        assert.ok(k in lease, `the lease has ${k}`);
-        out[k] = lease[k];
-    }
-    out.limits = {};
-    for (const k of LIMITS) out.limits[k] = lease.limits[k] ?? null;
-    return "quillo-lease-v1\n" + JSON.stringify(out);
-}
+// What a server signs: the first line, then the lease's text as it is sent.
+const signedBytes = (text) => "quillo-lease-v2\n" + text;
 
 const unb64 = (s) => Buffer.from(s.replaceAll("-", "+").replaceAll("_", "/"), "base64");
 const b64url = (b) => Buffer.from(b).toString("base64url");
@@ -74,73 +64,70 @@ test("the key of the vectors is one key, said three ways", () => {
     assert.equal(row(keys, "Public key as the catalog holds it"), b64url(publicRaw));
 });
 
-test("the lease's table names the fields in the order they are signed", () => {
+test("the lease's tables name the fields of the answer and of the lease", () => {
     const names = [];
     for (const line of section("The lease").split("\n")) {
         const m = line.match(/^\| (`[a-z_]+`(?:, `[a-z_]+`)*) \|/);
         if (m) names.push(...m[1].split(", ").map((n) => n.replaceAll("`", "")));
     }
-    assert.deepEqual(names, [...ORDER, "signature"]);
-    // And the order of the four limits, as the section on the signature says it.
-    const said = section("What the signature covers").match(/in the order (`[a-z_]+`(?:, `[a-z_]+`)*)/);
-    assert.ok(said, "the order of the limits is said");
-    assert.deepEqual(said[1].split(", ").map((n) => n.replaceAll("`", "")), LIMITS);
+    assert.deepEqual(names, ["format", "lease", "signature", ...FIELDS]);
+});
+
+test("the guide's JavaScript makes the first vector", async () => {
+    const code = block(section("What the signature covers"), "js").replace(/^import .*\n/, "");
+    const { lease } = JSON.parse(block(section("Vector 1:"), "json"));
+    const answer = new Function("crypto", code + "\nreturn answer;")(crypto)(JSON.parse(lease), privateOf(seed));
+    assert.deepEqual(JSON.parse(answer), JSON.parse(block(section("Vector 1:"), "json")));
 });
 
 for (const n of [1, 2]) {
     test(`vector ${n}: the bytes, the signature, and what does not pass`, () => {
-        const text = section(`Vector ${n}:`);
-        const lease = JSON.parse(block(text, "json"));
-        const published = block(text, "text");
-        // The bytes a server makes from the answer are the bytes on the page.
-        const bytes = signedBytes(lease);
+        const section_ = section(`Vector ${n}:`);
+        const answer = JSON.parse(block(section_, "json"));
+        const published = block(section_, "text");
+        assert.deepEqual(Object.keys(answer).sort(), ["format", "lease", "signature"]);
+        assert.equal(answer.format, 2);
+        // The bytes made from the answer are the bytes on the page.
+        const bytes = signedBytes(answer.lease);
         assert.equal(bytes, published);
         assert.ok(!published.endsWith("\n") && published.split("\n").length === 2, "two lines, no newline at the end");
-        // The signature on the page is the one this key gives for them, and it checks.
-        const signature = unb64(lease.signature);
-        assert.equal(signature.length, 64);
-        assert.equal(b64url(crypto.sign(null, Buffer.from(bytes, "utf8"), privateOf(seed))), lease.signature);
-        assert.ok(crypto.verify(null, Buffer.from(bytes, "utf8"), publicOf(publicRaw), signature));
+        // The lease holds every field the guide names.
+        const lease = JSON.parse(answer.lease);
+        for (const k of FIELDS) assert.ok(k in lease, `the lease has ${k}`);
         assert.equal(unb64(lease.key_share).length, 32);
+        // The signature on the page is the one this key gives for them, and it checks.
+        const signature = unb64(answer.signature);
+        assert.equal(signature.length, 64);
+        assert.equal(b64url(crypto.sign(null, Buffer.from(bytes, "utf8"), privateOf(seed))), answer.signature);
+        assert.ok(crypto.verify(null, Buffer.from(bytes, "utf8"), publicOf(publicRaw), signature));
 
-        // What other writers make of the same lease is another message, and does not check:
-        // a space after each colon and comma (Python's defaults), every letter outside ASCII
-        // escaped, the limits as the answer had them, the signature left in, no first line.
-        const body = bytes.slice(bytes.indexOf("\n") + 1);
-        const escaped = "\\" + "u";
+        // The same lease written out again, or under another first line, does not check.
         const not = {
-            spaced: "quillo-lease-v1\n" + JSON.stringify(JSON.parse(body), null, 1).replaceAll(/\n\s*/g, " ").replaceAll("{ ", "{").replaceAll(" }", "}"),
-            ascii: "quillo-lease-v1\n" + body.replaceAll(/[^\x00-\x7f]/g, (c) => escaped + c.charCodeAt(0).toString(16).padStart(4, "0")),
-            limitsAsSent: "quillo-lease-v1\n" + JSON.stringify(Object.fromEntries(ORDER.map((k) => [k, lease[k]]))),
-            withSignature: "quillo-lease-v1\n" + JSON.stringify({ ...JSON.parse(body), signature: lease.signature }),
-            noFirstLine: body,
-            crlf: "quillo-lease-v1\r\n" + body,
+            spaced: signedBytes(answer.lease.replace(":", ":  ")),
+            reordered: signedBytes(JSON.stringify(Object.fromEntries(Object.entries(lease).reverse()))),
             newlineAtEnd: bytes + "\n",
+            noFirstLine: answer.lease,
+            crlf: "quillo-lease-v2\r\n" + answer.lease,
+            formatOne: "quillo-lease-v1\n" + answer.lease,
+            later: signedBytes(answer.lease.replace("1796000000", "1796000001")),
         };
         for (const [name, other] of Object.entries(not)) {
-            if (name === "ascii" && n === 1) {
-                assert.equal(other, bytes, "vector 1 is all ASCII");
-                continue;
-            }
             assert.notEqual(other, bytes, name);
             assert.ok(!crypto.verify(null, Buffer.from(other, "utf8"), publicOf(publicRaw), signature), `${name} must not check`);
         }
-        // One second later, signed by the same key: another signature.
-        const later = signedBytes({ ...lease, issued: lease.issued + 1 });
-        assert.ok(!crypto.verify(null, Buffer.from(later, "utf8"), publicOf(publicRaw), signature));
     });
 }
 
 test("the second vector holds what the first does not", () => {
-    const one = JSON.parse(block(section("Vector 1:"), "json"));
-    const two = JSON.parse(block(section("Vector 2:"), "json"));
-    // Two limits left out of the first answer; three of the second; both signed with four.
-    assert.deepEqual(Object.keys(one.limits), ["seats", "tier"]);
-    assert.deepEqual(Object.keys(two.limits), ["tier"]);
-    for (const v of [1, 2]) assert.match(block(section(`Vector ${v}:`), "text"), /"limits":\{"seats":[^,]+,"tier":"(?:[^"\\]|\\.)*","max_pages":null,"max_components":null\}/);
+    const one = JSON.parse(block(section("Vector 1:"), "json")).lease;
+    const two = JSON.parse(block(section("Vector 2:"), "json")).lease;
+    // The first is JSON.stringify's own text; the second is not.
+    assert.equal(JSON.stringify(JSON.parse(one)), one);
+    assert.notEqual(JSON.stringify(JSON.parse(two)), two);
+    assert.match(two, /^[\x00-\x7f]*$/);
+    assert.ok(two.includes("\\u00c9") && two.includes(': '));
     // Letters outside ASCII, a quote, a slash, a tab, a backslash: all in the tier.
-    for (const mark of ["É", "日", '"', "/", "\t", "\\"]) assert.ok(two.limits.tier.includes(mark), JSON.stringify(mark));
-    // The answer's own order is not the signed one, and its unknown field is not signed.
-    assert.equal(Object.keys(two)[0], "signature");
-    assert.ok("note" in two && !block(section("Vector 2:"), "text").includes("note"));
+    for (const mark of ["\u00c9", "\u65e5", '"', "/", "\t", "\\"]) assert.ok(JSON.parse(two).limits.tier.includes(mark), JSON.stringify(mark));
+    assert.equal(Object.keys(JSON.parse(two))[0], "key_share");
+    assert.ok("note" in JSON.parse(two));
 });
